@@ -214,6 +214,11 @@ export class CarPhysics {
     this.driftVisualYaw = 0;
     this.nitroJustActivated = false;
 
+    // Anti-cheat infield grass trap state
+    this.stuckInGrass = false;
+    this.grassTimer = 0;
+    this.lastTrackS = 0;
+
     // Internal smoothed / monotonic state
     this._unwrappedS = 0;
     this._axSmooth = 0;
@@ -264,6 +269,7 @@ export class CarPhysics {
 
     this.s = initS;
     this.d = initD;
+    this.lastTrackS = initS;
     this._unwrappedS = initS;
     this.lap = 0;
     this.lapProgress = initS / TRACK.length;
@@ -343,7 +349,10 @@ export class CarPhysics {
     this.isNitroActive = false;
     this.driftVisualYaw = 0;
     this.nitroJustActivated = false;
+    this.stuckInGrass = false;
+    this.grassTimer = 0;
     this.onTrack = this.d >= TRACK.innerEdge - TRACK.apronWidth && this.d <= TRACK.outerEdge;
+    if (this.onTrack) this.lastTrackS = this.s;
 
     // Pick appropriate gear for reset speed
     const p = this.params;
@@ -409,12 +418,14 @@ export class CarPhysics {
     this.d = _proj.d;
 
     const ds = deltaS(prevS, this.s);
-    this._unwrappedS += ds;
-    const curLapIdx = Math.floor(this._unwrappedS / TRACK.length);
-    if (curLapIdx > this.lap) {
-      this.lap = curLapIdx;
+    if (!this.stuckInGrass) {
+      this._unwrappedS += ds;
+      const curLapIdx = Math.floor(this._unwrappedS / TRACK.length);
+      if (curLapIdx > this.lap) {
+        this.lap = curLapIdx;
+      }
+      this.lapProgress = this._unwrappedS / TRACK.length;
     }
-    this.lapProgress = this._unwrappedS / TRACK.length;
 
     centerAt(this.s, _center);
     surfaceNormal(this.s, this.d, _norm);
@@ -434,7 +445,7 @@ export class CarPhysics {
     const vl = this.vel.x * lx + this.vel.z * lz;
     this.speed = vf;
 
-    // 3. Surface properties (racing asphalt, flat apron, infield grass)
+    // 3. Surface properties (racing asphalt, flat apron, anti-cheat infield grass trap!)
     let surfGrip = 1.0;
     let crr = p.crr;
     let grassDrag = 0;
@@ -442,7 +453,7 @@ export class CarPhysics {
       surfGrip = 1.0;
       crr = p.crr;
       this.onTrack = this.d <= TRACK.outerEdge;
-    } else if (this.d >= TRACK.innerEdge - TRACK.apronWidth) {
+    } else if (this.d >= TRACK.innerEdge - TRACK.apronWidth - 0.5) {
       surfGrip = 0.90;
       crr = 0.018;
       this.onTrack = true;
@@ -451,6 +462,42 @@ export class CarPhysics {
       crr = 0.095;
       grassDrag = 0.25;
       this.onTrack = false;
+      this.stuckInGrass = true;
+    }
+
+    if (this.onTrack && !this.stuckInGrass) {
+      this.lastTrackS = this.s;
+    }
+
+    // Anti-cheat: completely immobilize any car that steps onto the infield grass!
+    if (this.stuckInGrass) {
+      this.grassTimer += dt;
+      this.isDrifting = false;
+      this.isNitroActive = false;
+      this.draft = 0;
+      this.throttle = 0;
+      this.brake = 1;
+      const bog = Math.exp(-15 * dt);
+      this.vel.x *= bog;
+      this.vel.z *= bog;
+      if (Math.hypot(this.vel.x, this.vel.z) < 0.4) {
+        this.vel.x = 0;
+        this.vel.z = 0;
+      }
+      this.omega *= Math.exp(-14 * dt);
+      this.pos.x += this.vel.x * dt;
+      this.pos.z += this.vel.z * dt;
+      const newYGrass = surfaceHeight(this.s, this.d);
+      this.vel.y = 0;
+      this.pos.y = newYGrass;
+      this.speed = this.vel.x * fx + this.vel.z * fz;
+      this.rpm += (p.idleRpm - this.rpm) * Math.min(1, dt * 10);
+      this.slip = 0;
+      this.driftVisualYaw *= Math.exp(-10 * dt);
+      this._pitch *= Math.exp(-10 * dt);
+      this._roll *= Math.exp(-10 * dt);
+      this._updateQuaternion();
+      return;
     }
 
     // 4. Crisp Asphalt steering smoothing (responsive turn-in, fast recenter)

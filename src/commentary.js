@@ -116,6 +116,11 @@ const LINES = {
     '{driver} grabs a repair pad—miraculously unfrizzling that wreck of a car. Try not to bin it again in five seconds.',
     'Fresh bodywork for {driver} in the number {num}. Let us see how quickly they ruin it this time.',
   ],
+  grassStuck: [
+    'Caught red-handed! {driver} tried to cut across the infield grass and is completely beached. Press R, you cheeky cheat.',
+    'Oh dear, {driver} is bogged down in the grass trying to take a shortcut. Proper embarrassing, mate—hit R.',
+    '{driver} has parked the number {num} in the infield turf like a lawnmower. Stay on the tarmac next time.',
+  ],
 };
 
 export class RaceCommentary {
@@ -386,6 +391,15 @@ export class RaceCommentary {
       driver: cleanName(car.name),
       num: car.number || 24,
     }), 2, 3200);
+  }
+
+  onGrassStuck(car) {
+    if (!car) return;
+    const tpl = pick(LINES.grassStuck, this._recent);
+    this.say(fmt(tpl, {
+      driver: cleanName(car.name),
+      num: car.number || 24,
+    }), 3, 2200);
   }
 
   update(dt, ctx) {

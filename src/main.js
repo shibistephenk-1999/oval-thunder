@@ -855,6 +855,9 @@ function createCarEntity({ id, name, number, color, accent, sponsor, gridIndex, 
     nitro: 50,
     isDrifting: false,
     isNitroActive: false,
+    stuckInGrass: false,
+    grassTimer: 0,
+    _grassRoastSent: false,
     startLap,
     crossedStartOffset,
     rawLap: startLap,
@@ -907,6 +910,8 @@ function syncEntityFromPhysics(car, snapPrev = false) {
   car.nitro = ph.nitro !== undefined ? ph.nitro : 50;
   car.isDrifting = Boolean(ph.isDrifting);
   car.isNitroActive = Boolean(ph.isNitroActive);
+  car.stuckInGrass = Boolean(ph.stuckInGrass);
+  car.grassTimer = ph.grassTimer || 0;
 
   const v = car.visual;
   v.speed = ph.speed;
@@ -1110,15 +1115,10 @@ function triggerGreenFlag() {
   }, 1400);
 }
 
-function triggerTrackReset() {
-  if (race.phase !== 'racing' || !race.localCar || !race.localCar.physics || race.localCar.finished) return;
-  if (race.resetCooldown > 0) {
-    hud.showAlert(`RESET READY IN ${race.resetCooldown.toFixed(1)}S`, true, 1.0);
-    return;
-  }
-
-  const car = race.localCar;
-  const s = wrapS(car.s || 0);
+function resetCarToTrack(car, isAutoGrass = false) {
+  if (!car || !car.physics) return;
+  const fromGrass = Boolean(car.stuckInGrass || car.physics.stuckInGrass);
+  const s = wrapS(fromGrass ? (car.physics.lastTrackS ?? car.s ?? 0) : (car.s || 0));
   worldFromTrack(s, 0, scratchWorldPt);
   centerAt(s, scratchCenter);
   const yaw = Math.atan2(scratchCenter.tx, scratchCenter.tz);
@@ -1127,13 +1127,33 @@ function triggerTrackReset() {
     x: scratchWorldPt.x,
     z: scratchWorldPt.z,
     yaw,
-    speed: 12,
+    speed: fromGrass ? 8 : 12,
   });
+  car._grassRoastSent = false;
   syncEntityFromPhysics(car, true);
-  cameraCtrl.snapToCar(car);
+  if (car.isLocal) {
+    cameraCtrl.snapToCar(car);
+    hud.showAlert(
+      isAutoGrass ? 'AUTO-RESET TO TRACK — STAY OFF THE GRASS!' : 'CAR RESET TO TRACK',
+      true,
+      1.8
+    );
+  }
+}
 
-  race.resetCooldown = RESET_COOLDOWN_SEC;
-  hud.showAlert('CAR RESET TO TRACK', true, 1.6);
+function triggerTrackReset() {
+  if (race.phase !== 'racing' || !race.localCar || !race.localCar.physics || race.localCar.finished) return;
+  const car = race.localCar;
+  const stuck = Boolean(car.stuckInGrass || car.physics.stuckInGrass);
+  if (!stuck && race.resetCooldown > 0) {
+    hud.showAlert(`RESET READY IN ${race.resetCooldown.toFixed(1)}S`, true, 1.0);
+    return;
+  }
+
+  resetCarToTrack(car, false);
+  if (!stuck) {
+    race.resetCooldown = RESET_COOLDOWN_SEC;
+  }
 }
 
 function togglePause(forceState) {
@@ -1841,8 +1861,32 @@ function animate(nowMs) {
 
     updateStandingsAndGaps();
 
+    // Anti-cheat Infield Grass Trap: 3-second auto-reset countdown + manual R prompt!
+    if (race.phase === 'racing' && !race.paused) {
+      for (let i = 0; i < race.cars.length; i++) {
+        const c = race.cars[i];
+        if (!c.physics || c.finished) continue;
+        if (c.stuckInGrass) {
+          if (c.isLocal && !c._grassRoastSent) {
+            c._grassRoastSent = true;
+            if (commentary && typeof commentary.onGrassStuck === 'function') {
+              commentary.onGrassStuck(c);
+            }
+          }
+          const rem = Math.max(0, 3.0 - (c.grassTimer || 0));
+          if (rem <= 0) {
+            resetCarToTrack(c, true);
+          } else if (c.isLocal) {
+            hud.showAlert(`STUCK IN GRASS — PRESS R TO RESET (${rem.toFixed(1)}S)`, false, 0.25);
+          }
+        } else {
+          c._grassRoastSent = false;
+        }
+      }
+    }
+
     // Wrong-way check for local car
-    if (race.phase === 'racing' && race.localCar && !race.localCar.finished && !race.paused) {
+    if (race.phase === 'racing' && race.localCar && !race.localCar.finished && !race.paused && !race.localCar.stuckInGrass) {
       const lc = race.localCar;
       if (Math.abs(lc.visual.speed) > 6) {
         centerAt(lc.s, scratchCenter);
