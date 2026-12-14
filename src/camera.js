@@ -207,7 +207,8 @@ export class CameraController {
     let minClearance = 0.8;
 
     if (this.mode === 'chase') {
-      targetFov = 62 + 16 * speedFrac + 2.2 * draft;
+      // Minimal speed FOV expansion so the car stays close and readable even at 200+ MPH
+      targetFov = 58 + 5.5 * speedFrac + 1.0 * draft;
       minClearance = 0.85;
       this._computeChase(safeDt, car, absSpeed, speedFrac);
     } else if (this.mode === 'cockpit') {
@@ -285,8 +286,8 @@ export class CameraController {
     if (!this._initialized) {
       this._lagYaw = carYaw;
     } else {
-      // Slight yaw lag so the player sees the car rotate into turns & slides
-      const yawRate = 5.2 + 2.8 * speedFrac;
+      // Crisp yaw lag so you feel the car rotate into turns without ever falling behind
+      const yawRate = 8.5 + 4.5 * speedFrac;
       const dYaw = wrapAngle(carYaw - this._lagYaw);
       this._lagYaw = wrapAngle(this._lagYaw + dYaw * dampFactor(yawRate, dt));
     }
@@ -294,11 +295,10 @@ export class CameraController {
     const backX = -Math.sin(this._lagYaw);
     const backZ = -Math.cos(this._lagYaw);
 
-    // Pull slightly further back at 200 MPH for dramatic sense of speed
-    const dist = 6.9 + 1.15 * speedFrac;
-    const height = 2.35 + 0.25 * speedFrac;
+    // Stay tight & heroic behind the car with minimal zoom-out at 200 MPH (zero velocity-lag drift!)
+    const dist = 5.45 + 0.55 * speedFrac;
+    const height = 1.98 + 0.14 * speedFrac;
 
-    // Desired chase position using lagged heading + car elevation
     const desiredX = this._vCarPos.x + backX * dist;
     const desiredZ = this._vCarPos.z + backZ * dist;
     const desiredY = this._vCarPos.y + height;
@@ -306,43 +306,22 @@ export class CameraController {
     if (!this._initialized) {
       this._camPos.set(desiredX, desiredY, desiredZ);
       this._camVel.set(0, 0, 0);
-      this._lookPos.copy(this._vCarPos).addScaledVector(this._vCarFwd, 8);
-      this._lookPos.y += 1.15;
     } else {
-      // Critically-damped spring on camera position
-      const stiffness = 68;
-      const damping = 16.5;
-      const ax = (desiredX - this._camPos.x) * stiffness - this._camVel.x * damping;
-      const ay = (desiredY - this._camPos.y) * stiffness - this._camVel.y * damping;
-      const az = (desiredZ - this._camPos.z) * stiffness - this._camVel.z * damping;
-
-      this._camVel.x += ax * dt;
-      this._camVel.y += ay * dt;
-      this._camVel.z += az * dt;
-
-      this._camPos.x += this._camVel.x * dt;
-      this._camPos.y += this._camVel.y * dt;
-      this._camPos.z += this._camVel.z * dt;
+      // Direct car-anchored X/Z (never falls 20m behind at high speed) + smooth vertical suspension filter
+      this._camPos.x = desiredX;
+      this._camPos.z = desiredZ;
+      this._camPos.y += (desiredY - this._camPos.y) * dampFactor(16, dt);
     }
 
     this._vTargetPos.copy(this._camPos);
 
-    // Look ahead of the car smoothly
-    const lookAheadDist = 9.0 + 6.0 * speedFrac;
-    const tx = this._vCarPos.x + this._vCarFwd.x * lookAheadDist;
-    const ty = this._vCarPos.y + this._vCarFwd.y * lookAheadDist + 1.1;
-    const tz = this._vCarPos.z + this._vCarFwd.z * lookAheadDist;
-
-    if (!this._initialized) {
-      this._vTargetLook.set(tx, ty, tz);
-    } else {
-      const lf = dampFactor(14, dt);
-      this._vTargetLook.set(
-        this._lookPos.x + (tx - this._lookPos.x) * lf,
-        this._lookPos.y + (ty - this._lookPos.y) * lf,
-        this._lookPos.z + (tz - this._lookPos.z) * lf
-      );
-    }
+    // Look cleanly over the roof down the track ahead with zero longitudinal lag
+    const lookAheadDist = 7.5 + 2.5 * speedFrac;
+    this._vTargetLook.set(
+      this._vCarPos.x + this._vCarFwd.x * lookAheadDist,
+      this._vCarPos.y + this._vCarFwd.y * lookAheadDist + 1.08,
+      this._vCarPos.z + this._vCarFwd.z * lookAheadDist
+    );
 
     // Subtle banking lean (30% car up + 70% world up)
     this._vTargetUp.copy(this._vWorldUp).lerp(this._vCarUp, 0.30).normalize();

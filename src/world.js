@@ -611,10 +611,12 @@ function createCheckeredFlagTexture() {
 // ---------------------------------------------------------------------------
 
 function createSkyDome() {
-  const geo = new THREE.SphereGeometry(2300, 32, 20);
+  // Always centered on camera with depthTest=false so camera.far NEVER clips a black hole in the sky!
+  const geo = new THREE.SphereGeometry(600, 32, 20);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    depthTest: false,
     uniforms: {
       uSunDir: { value: SUN_DIR.clone() },
       uTime: { value: 0 },
@@ -2352,9 +2354,11 @@ export class World {
       : 4;
 
     // 1) Fog & Environment Reflections (PMREM)
+    // 1) Scene Fog, Sky Background Failsafe & Procedural PMREM Reflections
     const fogDensity = this._computeFogDensity(this._quality.drawDistance);
     this._fog = new THREE.FogExp2(FOG_COLOR, fogDensity);
     scene.fog = this._fog;
+    scene.background = new THREE.Color(FOG_COLOR);
 
     if (renderer) {
       this._envRT = buildProceduralEnvMap(renderer);
@@ -2363,8 +2367,11 @@ export class World {
       this._envRT = null;
     }
 
-    // 2) Sky Dome
+    // 2) Sky Dome (follows camera each frame, rendered first behind everything)
     const sky = createSkyDome();
+    sky.mesh.renderOrder = -1000;
+    sky.mesh.frustumCulled = false;
+    this._skyMesh = sky.mesh;
     this._skyMat = sky.mat;
     this._root.add(sky.mesh);
 
@@ -2672,6 +2679,9 @@ export class World {
     this._smoothExcitement += (targetEx - this._smoothExcitement) * Math.min(1, stepDt * 3.0);
 
     this._skyMat.uniforms.uTime.value = t;
+    if (this._skyMesh && inf.cameraPos) {
+      this._skyMesh.position.copy(inf.cameraPos);
+    }
     this._crowdMat.uniforms.uTime.value = t;
     this._crowdMat.uniforms.uExcitement.value = this._smoothExcitement;
     this._flashMat.uniforms.uTime.value = t;
