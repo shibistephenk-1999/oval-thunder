@@ -91,6 +91,7 @@ ALLOWED_FILES: Dict[str, str] = {
     "/src/physics.js": "src/physics.js",
     "/src/ai.js": "src/ai.js",
     "/src/audio.js": "src/audio.js",
+    "/src/commentary.js": "src/commentary.js",
     "/src/net.js": "src/net.js",
     "/src/track.js": "src/track.js",
     "/src/vendor/three.module.js": "src/vendor/three.module.js",

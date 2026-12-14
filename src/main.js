@@ -12,6 +12,7 @@ import { AIDriver } from './ai.js';
 import { CameraController } from './camera.js';
 import { createInput } from './input.js';
 import { HudManager, formatLapTime, formatGap } from './hud.js';
+import { RaceCommentary } from './commentary.js';
 
 // ============================================================================
 // Constants & Presets
@@ -330,6 +331,7 @@ const defaultPrefs = {
   volume: 75,
   muted: false,
   showFps: true,
+  commentary: true,
 };
 
 function loadPrefs() {
@@ -364,6 +366,7 @@ let world = null;
 let cameraCtrl = null;
 let input = null;
 let hud = null;
+let commentary = null;
 
 // Quality & Adaptive FPS state
 let activeQualityName = 'medium';
@@ -507,6 +510,7 @@ const dom = {
   setVolumeVal: document.getElementById('set-volume-val'),
   setMuted: document.getElementById('set-muted'),
   setFps: document.getElementById('set-fps'),
+  setCommentary: document.getElementById('set-commentary'),
 
   profileName: document.getElementById('profile-name'),
   profileNumber: document.getElementById('profile-number'),
@@ -1069,6 +1073,7 @@ function triggerGreenFlag() {
 
   hud.setStartLights('green', 5);
   hud.showFlag('green', 'GREEN FLAG', 'RACE UNDERWAY — STAY LOW IN THE DRAFT', 3.0);
+  if (commentary) commentary.onGreenFlag(race.standings, race.localCar, race.cars);
   try {
     GameAudio.countdownBeep(true);
     GameAudio.cheer();
@@ -1116,6 +1121,7 @@ function togglePause(forceState) {
 
   if (next) {
     input.setGameplayEnabled(false);
+    if (commentary) commentary.stop();
     dom.btnPauseRestart.classList.toggle('hidden', race.isMultiplayer);
     syncPauseSettingsUI();
     showScreen('pause');
@@ -1130,6 +1136,7 @@ function exitToMenu(leaveNetRoom = true) {
   race.phase = 'menu';
   race.isMultiplayer = false;
   input.setGameplayEnabled(false);
+  if (commentary) commentary.stop();
 
   if (leaveNetRoom && roomState.inRoom && net) {
     try { net.leaveRoom(); } catch (_) { /* ignore */ }
@@ -1198,6 +1205,7 @@ function updateCarLapTiming(car) {
         race.excitementPulse = 0.6;
         hud.showFlag('checkered', 'CHECKERED FLAG', `FINISHED P${car.position}`, 4.0);
         try { GameAudio.cheer(); } catch (_) { /* ignore */ }
+        if (commentary) commentary.onFinish(race.standings, car);
 
         if (race.isMultiplayer && net) {
           try { net.sendFinish({ time: race.raceElapsed }); } catch (_) { /* ignore */ }
@@ -1276,6 +1284,7 @@ function updateStandingsAndGaps() {
       race.excitementPulse = Math.max(race.excitementPulse, 0.55);
       hud.showFlag('white', 'WHITE FLAG', 'FINAL LAP — ONE TO GO!', 3.8);
       try { GameAudio.cheer(); } catch (_) { /* ignore */ }
+      if (commentary) commentary.onWhiteFlag(race.standings);
     }
   }
 }
@@ -1457,13 +1466,32 @@ function stepPhysics(dt, playerInput) {
     if (!c.physics) continue;
     syncEntityFromPhysics(c, false);
 
-    const hit = Math.max(c.physics.wallHit || 0, c.physics.carHit || 0);
+    const wallHit = c.physics.wallHit || 0;
+    const carHit = c.physics.carHit || 0;
+    const hit = Math.max(wallHit, carHit);
     if (hit > 1.2) {
       const strength = clamp(hit / 22, 0.1, 1);
       c.visual.sparks = Math.max(c.visual.sparks, strength);
       if (c.isLocal) {
         cameraCtrl.triggerShake(strength);
         try { GameAudio.impact(strength); } catch (_) { /* ignore */ }
+      }
+      if (commentary && race.phase === 'racing') {
+        if (carHit >= wallHit && carHit > 4.5) {
+          let nearest = null;
+          let bestD2 = 42;
+          for (let j = 0; j < count; j++) {
+            const o = cars[j];
+            if (o === c) continue;
+            const dx = o.currPos.x - c.currPos.x;
+            const dz = o.currPos.z - c.currPos.z;
+            const d2 = dx * dx + dz * dz;
+            if (d2 < bestD2) { bestD2 = d2; nearest = o; }
+          }
+          if (nearest) commentary.onCarHit(c, nearest, strength);
+        } else if (wallHit > 5.5) {
+          commentary.onWallHit(c, strength);
+        }
       }
     } else {
       c.visual.sparks = Math.max(0, c.visual.sparks - dt * 3.5);
@@ -1805,6 +1833,14 @@ function animate(nowMs) {
       isMultiplayer: race.isMultiplayer,
       rtt: net ? (net.rtt || 0) : 0,
     });
+    if (commentary) {
+      commentary.update(frameDt, {
+        phase: race.phase,
+        standings: race.standings,
+        localCar: race.localCar,
+        raceElapsed: race.raceElapsed,
+      });
+    }
   } else {
     // Menu / Lobby atmospheric orbit camera
     cameraCtrl.update(frameDt, showcaseCar);
@@ -2199,9 +2235,18 @@ function bindUI() {
     prefs.muted = dom.setMuted.checked;
     savePrefs();
     GameAudio.setMuted(prefs.muted);
+    if (commentary) commentary.setMuted(prefs.muted);
     if (hud) hud.setSettings({ muted: prefs.muted });
   });
   dom.setFps.addEventListener('change', () => onShowFpsChanged(dom.setFps.checked));
+  if (dom.setCommentary) {
+    dom.setCommentary.checked = prefs.commentary !== false;
+    dom.setCommentary.addEventListener('change', () => {
+      prefs.commentary = dom.setCommentary.checked;
+      savePrefs();
+      if (commentary) commentary.setEnabled(prefs.commentary);
+    });
+  }
 
   // Lobby Controls
   dom.btnCopyInvite.addEventListener('click', async () => {
@@ -2321,6 +2366,10 @@ async function boot() {
 
   input = createInput();
   hud = new HudManager();
+  commentary = new RaceCommentary();
+  commentary.setEnabled(prefs.commentary !== false);
+  commentary.setMuted(prefs.muted);
+  commentary.setVolume(prefs.volume / 100);
   populateLiveries();
   syncProfileUI();
   syncSettingsUI();

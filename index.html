@@ -190,6 +190,10 @@
                 <input id="set-fps" type="checkbox" checked>
                 <span>Show FPS Counter</span>
               </label>
+              <label class="toggle-field">
+                <input id="set-commentary" type="checkbox" checked>
+                <span>Live Broadcast Commentary</span>
+              </label>
             </div>
           </div>
         </section>
@@ -423,6 +427,12 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- BOTTOM-CENTER LIVE BROADCAST COMMENTARY BOOTH TICKER -->
+    <div id="hud-commentary" class="hud-commentary hidden" role="status" aria-live="polite">
+      <span class="commentary-badge">LIVE BOOTH</span>
+      <span id="hud-commentary-text" class="commentary-text"></span>
     </div>
 
     <!-- TAB FULL STANDINGS OVERLAY -->
