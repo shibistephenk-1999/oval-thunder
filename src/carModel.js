@@ -1164,45 +1164,176 @@ function createSoftParticleTexture(innerCol, outerCol) {
   return t;
 }
 
+// Procedural 2027 twill carbon-fiber weave texture for wings, splitter, diffuser & skirts
+function createCarbonWeaveTexture() {
+  const s = 64;
+  const c = document.createElement('canvas');
+  c.width = s; c.height = s;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#12151c';
+  ctx.fillRect(0, 0, s, s);
+  for (let y = 0; y < s; y += 8) {
+    for (let x = 0; x < s; x += 8) {
+      const alt = ((x + y) / 8) % 2 === 0;
+      ctx.fillStyle = alt ? '#232834' : '#181c26';
+      ctx.fillRect(x, y, 4, 8);
+      ctx.fillStyle = alt ? '#2d3342' : '#1d222e';
+      ctx.fillRect(x + 4, y + 4, 4, 4);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(8, 8);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// 2027 Next-Gen Prototype Aero Kit: Swan-neck GT wing, shark fin, roof scoop, front canards & rear diffuser strakes
+function buildNextGenAero2027Geometry() {
+  const parts = [];
+  const addBox = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (rx) g.rotateX(rx);
+    if (ry) g.rotateY(ry);
+    if (rz) g.rotateZ(rz);
+    g.translate(x, y, z);
+    parts.push(g);
+  };
+  // Dual Swan-Neck GT Wing Pylons + Main Curved Carbon Wing + Side Endplates
+  addBox(0.06, 0.36, 0.24, -0.34, 1.11, -2.26, -0.18);
+  addBox(0.06, 0.36, 0.24,  0.34, 1.11, -2.26, -0.18);
+  addBox(1.88, 0.055, 0.34, 0, 1.28, -2.38, 0.14);
+  addBox(1.82, 0.035, 0.14, 0, 1.34, -2.50, 0.24);
+  addBox(0.045, 0.34, 0.48, -0.95, 1.24, -2.38, 0.08);
+  addBox(0.045, 0.34, 0.48,  0.95, 1.24, -2.38, 0.08);
+  // Roof Intake Scoop + Le Mans Prototype Dorsal Shark Fin
+  addBox(0.38, 0.12, 0.62, 0, 1.32, 0.05, 0.08);
+  addBox(0.045, 0.24, 1.28, 0, 1.20, -1.25, -0.12);
+  // Aggressive Front Aero Canards (Dive Planes)
+  addBox(0.28, 0.035, 0.22, -0.94, 0.36, 2.15, 0.18, 0.25, -0.22);
+  addBox(0.28, 0.035, 0.22,  0.94, 0.36, 2.15, 0.18, -0.25, 0.22);
+  // 5-Strake Rear Venturi Diffuser Fins
+  for (let i = -2; i <= 2; i++) {
+    addBox(0.035, 0.22, 0.44, i * 0.31, 0.21, -2.42, -0.14);
+  }
+  // Merge into 1 clean draw call
+  const nonIndexed = parts.map((g) => (g.index ? g.toNonIndexed() : g));
+  let totalVerts = 0;
+  for (const g of nonIndexed) totalVerts += g.attributes.position.count;
+  const pos = new Float32Array(totalVerts * 3);
+  const norm = new Float32Array(totalVerts * 3);
+  const uv = new Float32Array(totalVerts * 2);
+  let off = 0;
+  for (const g of nonIndexed) {
+    const p = g.attributes.position.array;
+    const n = g.attributes.normal.array;
+    const u = g.attributes.uv ? g.attributes.uv.array : null;
+    pos.set(p, off * 3);
+    norm.set(n, off * 3);
+    if (u) uv.set(u, off * 2);
+    off += g.attributes.position.count;
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  merged.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return merged;
+}
+
+// 2027 Angular Cyber-LED Headlight DRLs + Full-Width Rear Lightbar
+function buildLedDrlGeometry() {
+  const g1 = new THREE.BoxGeometry(0.46, 0.055, 0.08); g1.rotateY(0.22); g1.translate(-0.64, 0.56, 2.49);
+  const g2 = new THREE.BoxGeometry(0.46, 0.055, 0.08); g2.rotateY(-0.22); g2.translate(0.64, 0.56, 2.49);
+  const g3 = new THREE.BoxGeometry(0.26, 0.04, 0.06); g3.rotateZ(0.55); g3.translate(-0.82, 0.49, 2.46);
+  const g4 = new THREE.BoxGeometry(0.26, 0.04, 0.06); g4.rotateZ(-0.55); g4.translate(0.82, 0.49, 2.46);
+  const arr = [g1, g2, g3, g4].map((g) => g.toNonIndexed());
+  let total = 0;
+  for (const g of arr) total += g.attributes.position.count;
+  const pos = new Float32Array(total * 3);
+  const norm = new Float32Array(total * 3);
+  let o = 0;
+  for (const g of arr) {
+    pos.set(g.attributes.position.array, o * 3);
+    norm.set(g.attributes.normal.array, o * 3);
+    o += g.attributes.position.count;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  return out;
+}
+
 function getShared() {
   if (_shared) return _shared;
   const wheelTex = createWheelTextures();
+  const carbonTex = createCarbonWeaveTexture();
   _shared = {
     bodyGeo: buildSculptedBodyGeometry(),
     glassGeo: buildGlassGeometry(),
     interiorGeo: buildInteriorGeometry(),
     aeroGeo: buildAeroTrimGeometry(),
+    aero2027Geo: buildNextGenAero2027Geometry(),
     splitterGeo: buildFrontSplitterGeometry(),
     brakeGeo: buildBrakeLightGeometry(),
+    rearBarGeo: new THREE.BoxGeometry(1.74, 0.065, 0.06),
+    drlGeo: buildLedDrlGeometry(),
+    underglowGeo: new THREE.PlaneGeometry(1.72, 4.1),
+    rotorGeo: new THREE.CylinderGeometry(0.22, 0.22, 0.04, 16),
+    flameGeo: new THREE.ConeGeometry(0.11, 0.65, 8),
     wheelGeo: buildWheelGeometry(),
     glassMat: new THREE.MeshPhysicalMaterial({
-      color: 0x0b1220,
-      metalness: 0.25,
-      roughness: 0.06,
+      color: 0x060b14,
+      metalness: 0.35,
+      roughness: 0.03,
       clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 2.1,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
     }),
     interiorMat: new THREE.MeshStandardMaterial({
-      color: 0x262a33,
-      roughness: 0.85,
-      metalness: 0.25,
+      color: 0x1e222b,
+      roughness: 0.8,
+      metalness: 0.3,
     }),
-    aeroMat: new THREE.MeshStandardMaterial({
-      color: 0x16181e,
-      roughness: 0.42,
-      metalness: 0.35,
+    aeroMat: new THREE.MeshPhysicalMaterial({
+      map: carbonTex,
+      color: 0xffffff,
+      roughness: 0.28,
+      metalness: 0.42,
+      clearcoat: 0.75,
+      clearcoatRoughness: 0.12,
+      envMapIntensity: 1.5,
+    }),
+    drlMat: new THREE.MeshStandardMaterial({
+      color: 0xe0f7ff,
+      emissive: 0xcffafe,
+      emissiveIntensity: 3.4,
+      roughness: 0.1,
+    }),
+    flameMat: new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     }),
     wheelMat: new THREE.MeshStandardMaterial({
       map: wheelTex.map,
       metalnessMap: wheelTex.metalnessMap,
       roughnessMap: wheelTex.roughnessMap,
-      metalness: 0.85,
-      roughness: 1.0,
+      metalness: 0.92,
+      roughness: 0.85,
+      envMapIntensity: 1.6,
     }),
     smokeTex: createSoftParticleTexture('rgba(200,205,212,0.75)', 'rgba(90,95,102,0.30)'),
     sparkTex: createSoftParticleTexture('rgba(255,250,210,1.0)', 'rgba(255,140,20,0.75)'),
   };
+  _shared.rotorGeo.rotateZ(Math.PI / 2);
+  _shared.flameGeo.rotateX(-Math.PI / 2);
   return _shared;
 }
 
@@ -1264,15 +1395,16 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
   const group = new THREE.Group();
   group.name = `car_${number ?? '00'}`;
 
-  // 1) Sculpted Glossy Clearcoat Body (1 draw call)
+  // 1) Sculpted 2027 Liquid-Metallic Clearcoat Body (1 draw call)
   const liveryTex = createLiveryTexture({ color, accent, number, sponsor });
   const bodyMat = new THREE.MeshPhysicalMaterial({
     map: liveryTex,
     color: 0xffffff,
-    metalness: 0.22,
-    roughness: 0.22,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.08,
+    metalness: 0.42,
+    roughness: 0.14,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.035,
+    envMapIntensity: 1.95,
   });
   const bodyMesh = new THREE.Mesh(shared.bodyGeo, bodyMat);
   bodyMesh.castShadow = true;
@@ -1287,29 +1419,69 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
   const interiorMesh = new THREE.Mesh(shared.interiorGeo, shared.interiorMat);
   group.add(interiorMesh);
 
-  // 4) Carbon Aero Trim (Spoiler, Side Skirts, Wheel Wells, Exhaust) (1 draw call)
+  // 4) Carbon Aero Trim + 2027 Next-Gen Swan-Neck Wing, Canards, Shark Fin & Diffuser
   const aeroMesh = new THREE.Mesh(shared.aeroGeo, shared.aeroMat);
   aeroMesh.castShadow = true;
   group.add(aeroMesh);
+  const aero2027Mesh = new THREE.Mesh(shared.aero2027Geo, shared.aeroMat);
+  aero2027Mesh.castShadow = true;
+  group.add(aero2027Mesh);
 
-  // 5) Deformable Front Splitter / Bumper Trim (crumples with damage) (1 draw call)
+  // 5) Deformable Front Splitter / Bumper Trim (crumples with damage)
   const splitterMesh = new THREE.Mesh(shared.splitterGeo, shared.aeroMat);
   splitterMesh.castShadow = true;
   group.add(splitterMesh);
 
-  // 6) Dynamic LED Brake / Taillights (1 draw call)
+  // 6) 2027 Cyber-LED Full-Width Rear Lightbar + Aggressive Angular DRL Headlights
   const brakeMat = new THREE.MeshStandardMaterial({
-    color: 0x660000,
-    emissive: 0xff1a1a,
-    emissiveIntensity: 0.25,
-    roughness: 0.2,
+    color: 0x7f0000,
+    emissive: 0xff1122,
+    emissiveIntensity: 1.15,
+    roughness: 0.15,
     metalness: 0.1,
   });
   const brakeMesh = new THREE.Mesh(shared.brakeGeo, brakeMat);
   group.add(brakeMesh);
+  const rearBarMesh = new THREE.Mesh(shared.rearBarGeo, brakeMat);
+  rearBarMesh.position.set(0, 0.72, -2.53);
+  group.add(rearBarMesh);
 
-  // 7) Four Detailed Wheels named fl / fr / rl / rr (4 draw calls)
-  // Order 'YXZ' ensures front wheels steer about local Y first, then spin about their steered local X!
+  const drlMesh = new THREE.Mesh(shared.drlGeo, shared.drlMat);
+  group.add(drlMesh);
+
+  // Subtle futuristic accent underglow strip (looks incredible in Sunset 2027 & Neon Night!)
+  const underglowMat = new THREE.MeshBasicMaterial({
+    color: accent || color || '#00e5ff',
+    transparent: true,
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const underglowMesh = new THREE.Mesh(shared.underglowGeo, underglowMat);
+  underglowMesh.rotation.x = -Math.PI / 2;
+  underglowMesh.position.set(0, 0.055, 0);
+  group.add(underglowMesh);
+
+  // Dual Rear Exhaust Backfire Flames (pops blue/orange on high-RPM upshifts & throttle bursts!)
+  const flameL = new THREE.Mesh(shared.flameGeo, shared.flameMat);
+  flameL.position.set(-0.46, 0.24, -2.75);
+  flameL.visible = false;
+  const flameR = new THREE.Mesh(shared.flameGeo, shared.flameMat);
+  flameR.position.set(0.46, 0.24, -2.75);
+  flameR.visible = false;
+  group.add(flameL, flameR);
+
+  // Shared glowing red-hot ceramic brake disc material per car (heats up during hard braking!)
+  const rotorMat = new THREE.MeshStandardMaterial({
+    color: 0x3b3f4a,
+    emissive: 0xff4500,
+    emissiveIntensity: 0.0,
+    metalness: 0.75,
+    roughness: 0.35,
+  });
+
+  // 7) Four Detailed Wheels named fl / fr / rl / rr + Ceramic Brake Rotors
   const wheelDefs = [
     { name: 'fl', x: +HALF_TRACK, z: +HALF_WHEELBASE, rightSide: false },
     { name: 'fr', x: -HALF_TRACK, z: +HALF_WHEELBASE, rightSide: true },
@@ -1325,11 +1497,15 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
 
     const wMesh = new THREE.Mesh(shared.wheelGeo, shared.wheelMat);
     if (wd.rightSide) {
-      // Mirror geometry horizontally so the deep-dish alloy rim faces OUTWARD (-X) on right wheels
       wMesh.scale.x = -1;
     }
     wMesh.castShadow = true;
     wObj.add(wMesh);
+
+    const rotor = new THREE.Mesh(shared.rotorGeo, rotorMat);
+    rotor.position.x = wd.rightSide ? 0.06 : -0.06;
+    wObj.add(rotor);
+
     group.add(wObj);
     wheels[wd.name] = wObj;
   }
@@ -1360,6 +1536,12 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
     _wheels: wheels,
     _bodyMat: bodyMat,
     _brakeMat: brakeMat,
+    _rotorMat: rotorMat,
+    _rotorHeat: 0,
+    _flameL: flameL,
+    _flameR: flameR,
+    _flameTimer: 0,
+    _prevThrottle: 0,
     _splitterMesh: splitterMesh,
     _smoke: smoke,
     _sparks: sparks,
@@ -1392,17 +1574,47 @@ export function updateCarMesh(group, visual, dt) {
   w.fl.rotation.y = steer;
   w.fr.rotation.y = steer;
 
-  // 2) Brake lights
+  // 2) Cyber-LED Brake Lights + Red-Hot Ceramic Brake Rotors + Exhaust Backfire Flames!
   const brake = Math.max(0, Math.min(1, v.brake || 0));
-  ud._brakeMat.emissiveIntensity = 0.22 + brake * 3.4;
+  const throttle = Math.max(0, Math.min(1, v.throttle || 0));
+  const speedAbs = Math.abs(v.speed || 0);
+  ud._brakeMat.emissiveIntensity = 1.05 + brake * 4.5;
+
+  // Heat ceramic brake discs when braking at speed, cool gradually in airflow
+  if (ud._rotorMat) {
+    const heatAdd = brake * Math.min(1, speedAbs / 45) * stepDt * 2.8;
+    ud._rotorHeat = Math.max(0, Math.min(1, ud._rotorHeat + heatAdd - stepDt * 0.65));
+    ud._rotorMat.emissiveIntensity = ud._rotorHeat * ud._rotorHeat * 3.8;
+  }
+
+  // Pop blue/amber exhaust flames on throttle lift at high speed or full-throttle surges
+  if (ud._flameL && ud._flameR) {
+    if (speedAbs > 38 && ud._prevThrottle > 0.7 && throttle < 0.35) {
+      ud._flameTimer = 0.16;
+    } else if (speedAbs > 74 && throttle > 0.92 && nextRand(ud) < stepDt * 2.2) {
+      ud._flameTimer = 0.09;
+    }
+    ud._prevThrottle = throttle;
+    if (ud._flameTimer > 0) {
+      ud._flameTimer -= stepDt;
+      const sc = 0.75 + nextRand(ud) * 0.65;
+      ud._flameL.visible = true;
+      ud._flameR.visible = true;
+      ud._flameL.scale.set(sc * 0.9, sc * 0.9, sc * 1.25);
+      ud._flameR.scale.set(sc * 0.9, sc * 0.9, sc * 1.25);
+    } else {
+      ud._flameL.visible = false;
+      ud._flameR.visible = false;
+    }
+  }
 
   // 3) Damage visual (dull scuffed paint + crumpled front splitter)
   const damage = Math.max(0, Math.min(1, v.damage || 0));
   if (Math.abs(damage - ud._lastDamage) > 0.005) {
     ud._lastDamage = damage;
     const bm = ud._bodyMat;
-    bm.roughness = 0.22 + damage * 0.48;
-    bm.clearcoat = Math.max(0.12, 0.95 - damage * 0.80);
+    bm.roughness = 0.14 + damage * 0.54;
+    bm.clearcoat = Math.max(0.12, 1.0 - damage * 0.84);
     const shade = 1.0 - damage * 0.30;
     bm.color.setRGB(shade, shade * (1.0 - damage * 0.04), shade * (1.0 - damage * 0.06));
 

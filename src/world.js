@@ -620,6 +620,7 @@ function createSkyDome() {
     uniforms: {
       uSunDir: { value: SUN_DIR.clone() },
       uTime: { value: 0 },
+      uMode: { value: 1 }, // 0 = daylight, 1 = sunset2027 (AAA default), 2 = night2027
     },
     vertexShader: `
       varying vec3 vWorldDir;
@@ -632,6 +633,7 @@ function createSkyDome() {
     fragmentShader: `
       uniform vec3 uSunDir;
       uniform float uTime;
+      uniform int uMode;
       varying vec3 vWorldDir;
 
       float hash(vec2 p) {
@@ -661,34 +663,65 @@ function createSkyDome() {
       void main() {
         vec3 d = normalize(vWorldDir);
         float h = clamp(d.y, 0.0, 1.0);
-
-        // Rich race-day sky gradient (linear space values)
-        vec3 zenith = vec3(0.045, 0.165, 0.44);
-        vec3 midSky = vec3(0.20, 0.46, 0.78);
-        vec3 horizon = vec3(0.62, 0.74, 0.85);
-        vec3 warmHaze = vec3(0.84, 0.76, 0.62);
-
-        vec3 col = mix(horizon, midSky, smoothstep(0.0, 0.28, h));
-        col = mix(col, zenith, smoothstep(0.22, 0.85, h));
-
-        // Sun glow & warm atmospheric scattering
         float sunCos = max(dot(d, normalize(uSunDir)), 0.0);
-        col = mix(col, warmHaze, pow(1.0 - h, 4.0) * (0.28 + 0.45 * pow(sunCos, 2.0)));
-        col += vec3(1.0, 0.86, 0.62) * pow(sunCos, 16.0) * 0.45;
-        col += vec3(1.6, 1.45, 1.15) * smoothstep(0.9985, 0.9996, sunCos);
+        vec3 col;
 
-        // Soft wispy race-day cumulus / cirrus clouds
-        if (d.y > 0.03) {
-          vec2 cuv = d.xz / (d.y + 0.18) * 1.4 + vec2(uTime * 0.0025, 0.0);
-          float cl = fbm(cuv);
-          float mask = smoothstep(0.50, 0.78, cl) * smoothstep(0.03, 0.20, d.y) * (1.0 - smoothstep(0.75, 0.98, d.y) * 0.5);
-          vec3 cloudCol = mix(vec3(0.76, 0.80, 0.86), vec3(1.05, 0.98, 0.90), pow(sunCos, 3.0) * 0.6 + 0.35);
-          col = mix(col, cloudCol, mask * 0.62);
-        }
-
-        // Below horizon ground bounce
-        if (d.y < 0.0) {
-          col = mix(horizon, vec3(0.18, 0.22, 0.16), clamp(-d.y * 4.0, 0.0, 1.0));
+        if (uMode == 1) {
+          // 2027 AAA Golden-Hour Sunset (Forza / Gran Turismo dramatic twilight!)
+          vec3 zenith = vec3(0.045, 0.065, 0.22);
+          vec3 midSky = vec3(0.28, 0.16, 0.36);
+          vec3 horizon = vec3(0.95, 0.44, 0.18);
+          vec3 goldGlow = vec3(1.25, 0.68, 0.22);
+          col = mix(horizon, midSky, smoothstep(0.0, 0.26, h));
+          col = mix(col, zenith, smoothstep(0.20, 0.80, h));
+          col = mix(col, goldGlow, pow(1.0 - h, 3.2) * (0.25 + 0.65 * pow(sunCos, 2.0)));
+          col += vec3(1.4, 0.72, 0.26) * pow(sunCos, 12.0) * 0.75;
+          col += vec3(2.4, 1.8, 1.1) * smoothstep(0.997, 0.9994, sunCos);
+          if (d.y > 0.02) {
+            vec2 cuv = d.xz / (d.y + 0.16) * 1.45 + vec2(uTime * 0.003, 0.0);
+            float cl = fbm(cuv);
+            float mask = smoothstep(0.46, 0.76, cl) * smoothstep(0.02, 0.18, d.y) * (1.0 - smoothstep(0.75, 0.98, d.y) * 0.5);
+            vec3 cloudDark = vec3(0.26, 0.15, 0.28);
+            vec3 cloudLit = vec3(1.35, 0.65, 0.28);
+            vec3 cloudCol = mix(cloudDark, cloudLit, pow(sunCos, 1.8) * 0.75 + 0.22);
+            col = mix(col, cloudCol, mask * 0.72);
+          }
+          if (d.y < 0.0) col = mix(horizon, vec3(0.12, 0.09, 0.14), clamp(-d.y * 4.0, 0.0, 1.0));
+        } else if (uMode == 2) {
+          // 2027 Neon Night Speedway (Midnight obsidian sky + stars + cyber horizon!)
+          vec3 zenith = vec3(0.012, 0.018, 0.055);
+          vec3 midSky = vec3(0.03, 0.045, 0.12);
+          vec3 horizon = vec3(0.08, 0.16, 0.28);
+          col = mix(horizon, midSky, smoothstep(0.0, 0.24, h));
+          col = mix(col, zenith, smoothstep(0.18, 0.75, h));
+          if (d.y > 0.08) {
+            vec2 suv = floor(d.xz / (d.y + 0.1) * 140.0);
+            float st = hash(suv);
+            if (st > 0.994) {
+              float tw = 0.6 + 0.4 * sin(uTime * 3.0 + st * 400.0);
+              col += vec3(0.85, 0.92, 1.0) * tw * smoothstep(0.08, 0.35, d.y) * 0.9;
+            }
+          }
+          if (d.y < 0.0) col = mix(horizon, vec3(0.03, 0.04, 0.06), clamp(-d.y * 4.0, 0.0, 1.0));
+        } else {
+          // Crisp Race-Day Sun
+          vec3 zenith = vec3(0.045, 0.165, 0.44);
+          vec3 midSky = vec3(0.20, 0.46, 0.78);
+          vec3 horizon = vec3(0.62, 0.74, 0.85);
+          vec3 warmHaze = vec3(0.84, 0.76, 0.62);
+          col = mix(horizon, midSky, smoothstep(0.0, 0.28, h));
+          col = mix(col, zenith, smoothstep(0.22, 0.85, h));
+          col = mix(col, warmHaze, pow(1.0 - h, 4.0) * (0.28 + 0.45 * pow(sunCos, 2.0)));
+          col += vec3(1.0, 0.86, 0.62) * pow(sunCos, 16.0) * 0.45;
+          col += vec3(1.6, 1.45, 1.15) * smoothstep(0.9985, 0.9996, sunCos);
+          if (d.y > 0.03) {
+            vec2 cuv = d.xz / (d.y + 0.18) * 1.4 + vec2(uTime * 0.0025, 0.0);
+            float cl = fbm(cuv);
+            float mask = smoothstep(0.50, 0.78, cl) * smoothstep(0.03, 0.20, d.y) * (1.0 - smoothstep(0.75, 0.98, d.y) * 0.5);
+            vec3 cloudCol = mix(vec3(0.76, 0.80, 0.86), vec3(1.05, 0.98, 0.90), pow(sunCos, 3.0) * 0.6 + 0.35);
+            col = mix(col, cloudCol, mask * 0.62);
+          }
+          if (d.y < 0.0) col = mix(horizon, vec3(0.18, 0.22, 0.16), clamp(-d.y * 4.0, 0.0, 1.0));
         }
 
         gl_FragColor = vec4(col, 1.0);
@@ -702,15 +735,18 @@ function createSkyDome() {
   return { mesh, mat };
 }
 
-function buildProceduralEnvMap(renderer) {
+function buildProceduralEnvMap(renderer, mode = 1) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
   const skyGeo = new THREE.SphereGeometry(20, 24, 16);
+  const sunDir = mode === 1
+    ? new THREE.Vector3(0.82, 0.22, -0.52).normalize()
+    : SUN_DIR.clone();
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { uSunDir: { value: SUN_DIR.clone() } },
+    uniforms: { uSunDir: { value: sunDir }, uMode: { value: mode } },
     vertexShader: `
       varying vec3 vDir;
       void main() {
@@ -720,43 +756,90 @@ function buildProceduralEnvMap(renderer) {
     `,
     fragmentShader: `
       uniform vec3 uSunDir;
+      uniform int uMode;
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
         float h = d.y;
-        vec3 col = h > 0.0
-          ? mix(vec3(0.65, 0.76, 0.88), vec3(0.08, 0.24, 0.56), pow(h, 0.55))
-          : mix(vec3(0.28, 0.29, 0.30), vec3(0.14, 0.17, 0.13), clamp(-h * 2.5, 0.0, 1.0));
-        // Dark grandstand silhouette band along horizon for realistic car body reflections
+        vec3 col;
+        if (uMode == 1) {
+          col = h > 0.0
+            ? mix(vec3(1.15, 0.52, 0.20), vec3(0.08, 0.10, 0.30), pow(h, 0.52))
+            : mix(vec3(0.22, 0.18, 0.16), vec3(0.08, 0.08, 0.10), clamp(-h * 2.5, 0.0, 1.0));
+          float s = max(dot(d, normalize(uSunDir)), 0.0);
+          col += vec3(4.2, 2.4, 1.1) * pow(s, 36.0);
+        } else if (uMode == 2) {
+          col = h > 0.0
+            ? mix(vec3(0.10, 0.24, 0.42), vec3(0.02, 0.03, 0.08), pow(h, 0.55))
+            : vec3(0.05, 0.06, 0.08);
+        } else {
+          col = h > 0.0
+            ? mix(vec3(0.65, 0.76, 0.88), vec3(0.08, 0.24, 0.56), pow(h, 0.55))
+            : mix(vec3(0.28, 0.29, 0.30), vec3(0.14, 0.17, 0.13), clamp(-h * 2.5, 0.0, 1.0));
+          float s = max(dot(d, normalize(uSunDir)), 0.0);
+          col += vec3(3.2, 2.8, 2.1) * pow(s, 48.0);
+        }
+        // Studio horizon contrast band so car clearcoat catches razor-sharp reflections!
         float band = smoothstep(-0.02, 0.04, h) * (1.0 - smoothstep(0.14, 0.22, h));
-        col = mix(col, vec3(0.16, 0.20, 0.26), band * 0.45);
-        // Sun specular highlight
-        float s = max(dot(d, normalize(uSunDir)), 0.0);
-        col += vec3(3.2, 2.8, 2.1) * pow(s, 48.0);
+        col = mix(col, vec3(0.10, 0.13, 0.19), band * 0.52);
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
   envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
-  // Overhead stadium floodlight reflection accents
-  const lightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.3, 2.0) });
-  const lightGeo = new THREE.PlaneGeometry(1.4, 0.6);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
+  // Crisp studio-style overhead floodlight reflection strips for AAA liquid-metal bodywork sheen!
+  const lightCol = mode === 2 ? new THREE.Color(3.2, 3.8, 4.4) : new THREE.Color(3.4, 2.9, 2.3);
+  const lightMat = new THREE.MeshBasicMaterial({ color: lightCol });
+  const lightGeo = new THREE.PlaneGeometry(2.6, 0.55);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
     const m = new THREE.Mesh(lightGeo, lightMat);
-    m.position.set(Math.cos(a) * 14, 7.5, Math.sin(a) * 14);
+    m.position.set(Math.cos(a) * 14, 7.2, Math.sin(a) * 14);
     m.lookAt(0, 0, 0);
     envScene.add(m);
   }
 
-  const envRT = pmrem.fromScene(envScene, 0.035);
+  const envRT = pmrem.fromScene(envScene, 0.028);
   skyGeo.dispose();
   skyMat.dispose();
   lightGeo.dispose();
   lightMat.dispose();
   pmrem.dispose();
   return envRT;
+}
+
+// 2027 Futuristic Continuous Glowing LED Perimeter Ribbon along the outer SAFER barrier (1 draw call!)
+function buildLedTrackStrip() {
+  const N = 360;
+  const pos = [];
+  const idx = [];
+  const dOut = TRACK.outerEdge - 0.08;
+  const h0 = TRACK.wallHeight - 0.06;
+  const h1 = TRACK.wallHeight + 0.12;
+  const pt = {};
+  for (let i = 0; i <= N; i++) {
+    const s = (i / N) * TRACK.length;
+    worldFromTrack(s, dOut, pt);
+    pos.push(pt.x, pt.y + h0, pt.z);
+    pos.push(pt.x, pt.y + h1, pt.z);
+  }
+  for (let i = 0; i < N; i++) {
+    const a = i * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x00e5ff,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  return { mesh, mat };
 }
 
 // ---------------------------------------------------------------------------
@@ -2417,8 +2500,9 @@ export class World {
       asphalt: new THREE.MeshStandardMaterial({
         map: asphaltTex.map,
         roughnessMap: asphaltTex.roughnessMap,
-        roughness: 1.0,
-        metalness: 0.05,
+        roughness: 0.64,
+        metalness: 0.14,
+        envMapIntensity: 1.55,
       }),
       apron: new THREE.MeshStandardMaterial({
         map: apronTex,
@@ -2615,16 +2699,85 @@ export class World {
     this._root.add(outer.group);
     this._disposables.materials.push(...outer.extraMaterials);
 
+    // 12) 2027 Glowing LED SAFER-Barrier Perimeter Light Strip (1 draw call!)
+    const ledStrip = buildLedTrackStrip();
+    this._ledStripMat = ledStrip.mat;
+    this._root.add(ledStrip.mesh);
+    this._disposables.materials.push(ledStrip.mat);
+
     // State for zero-allocation updates
     this._pendingStandings = null;
     this._standingsDirty = false;
     this._lastPylonRedraw = -10;
     this._lastFlag = '';
     this._smoothExcitement = 0.35;
+    this._atmosphere = 'sunset2027';
 
-    // Apply initial quality settings & add to scene
+    // Apply initial 2027 Sunset AAA atmosphere & quality settings
+    this.setAtmosphere(this._atmosphere);
     this.setQuality(this._quality);
     scene.add(this._root);
+  }
+
+  setAtmosphere(mode = 'sunset2027') {
+    this._atmosphere = mode;
+    const modeIdx = mode === 'night2027' ? 2 : (mode === 'daylight' ? 0 : 1);
+    this._skyMat.uniforms.uMode.value = modeIdx;
+
+    if (modeIdx === 1) {
+      // 2027 Golden-Hour Sunset (Dramatic AAA Forza/GT7 lighting!)
+      const sunDir = new THREE.Vector3(0.82, 0.22, -0.52).normalize();
+      this._skyMat.uniforms.uSunDir.value.copy(sunDir);
+      this._sunLight.color.setHex(0xffa458);
+      this._sunLight.intensity = 2.85;
+      this._sunLight.position.copy(sunDir).multiplyScalar(180);
+      this._hemiLight.color.setHex(0xc48be8);
+      this._hemiLight.groundColor.setHex(0x3a2a24);
+      this._hemiLight.intensity = 0.92;
+      this._fillLight.color.setHex(0x38bdf8);
+      this._fillLight.intensity = 0.65;
+      this._fog.color.setHex(0xc97b5d);
+      this._scene.background.setHex(0xc97b5d);
+      this._crowdMat.uniforms.uFogColor.value.setHex(0xc97b5d);
+      if (this._ledStripMat) this._ledStripMat.color.setHex(0x00f0ff);
+    } else if (modeIdx === 2) {
+      // 2027 Neon Night Speedway
+      const moonDir = new THREE.Vector3(-0.4, 0.65, -0.6).normalize();
+      this._skyMat.uniforms.uSunDir.value.copy(moonDir);
+      this._sunLight.color.setHex(0xb8dcff);
+      this._sunLight.intensity = 1.65;
+      this._sunLight.position.copy(moonDir).multiplyScalar(180);
+      this._hemiLight.color.setHex(0x38bdf8);
+      this._hemiLight.groundColor.setHex(0x111827);
+      this._hemiLight.intensity = 0.78;
+      this._fillLight.color.setHex(0xe879f9);
+      this._fillLight.intensity = 0.55;
+      this._fog.color.setHex(0x0f1a2e);
+      this._scene.background.setHex(0x0f1a2e);
+      this._crowdMat.uniforms.uFogColor.value.setHex(0x0f1a2e);
+      if (this._ledStripMat) this._ledStripMat.color.setHex(0x00ffff);
+    } else {
+      // Classic Crisp Race-Day Sun
+      this._skyMat.uniforms.uSunDir.value.copy(SUN_DIR);
+      this._sunLight.color.setHex(0xfff4e0);
+      this._sunLight.intensity = 2.4;
+      this._sunLight.position.copy(SUN_DIR).multiplyScalar(180);
+      this._hemiLight.color.setHex(0xa6d0ff);
+      this._hemiLight.groundColor.setHex(0x4b5c3e);
+      this._hemiLight.intensity = 0.9;
+      this._fillLight.color.setHex(0x88b4e8);
+      this._fillLight.intensity = 0.42;
+      this._fog.color.setHex(FOG_COLOR);
+      this._scene.background.setHex(FOG_COLOR);
+      this._crowdMat.uniforms.uFogColor.value.setHex(FOG_COLOR);
+      if (this._ledStripMat) this._ledStripMat.color.setHex(0x38bdf8);
+    }
+
+    if (this._renderer) {
+      if (this._envRT) this._envRT.dispose();
+      this._envRT = buildProceduralEnvMap(this._renderer, modeIdx);
+      this._scene.environment = this._envRT.texture;
+    }
   }
 
   _computeFogDensity(drawDistance) {
@@ -2699,20 +2852,24 @@ export class World {
         uChk.value = 0.0;
         uCol.setHex(0x16a34a);
         this._flagLedMat.color.setHex(0x22c55e);
+        if (this._ledStripMat) this._ledStripMat.color.setHex(0x00f0ff);
       } else if (flag === 'yellow') {
         this._flagMesh.visible = true;
         uChk.value = 0.0;
         uCol.setHex(0xfacc15);
         this._flagLedMat.color.setHex(0xfacc15);
+        if (this._ledStripMat) this._ledStripMat.color.setHex(0xfacc15);
       } else if (flag === 'white') {
         this._flagMesh.visible = true;
         uChk.value = 0.0;
         uCol.setHex(0xf8fafc);
         this._flagLedMat.color.setHex(0xf8fafc);
+        if (this._ledStripMat) this._ledStripMat.color.setHex(0xffffff);
       } else if (flag === 'checkered') {
         this._flagMesh.visible = true;
         uChk.value = 1.0;
         uCol.setHex(0xffffff);
+        if (this._ledStripMat) this._ledStripMat.color.setHex(0xfacc15);
         this._flagLedMat.color.setHex(0xffffff);
       } else {
         this._flagMesh.visible = false;
@@ -2734,10 +2891,11 @@ export class World {
       const fy = Math.round(inf.focusPos.y * 0.5) * 2.0;
       const fz = Math.round(inf.focusPos.z * 0.5) * 2.0;
       this._sunLight.target.position.set(fx, fy, fz);
+      const sd = this._skyMat.uniforms.uSunDir.value;
       this._sunLight.position.set(
-        fx + SUN_DIR.x * 180,
-        fy + SUN_DIR.y * 180,
-        fz + SUN_DIR.z * 180
+        fx + sd.x * 180,
+        fy + Math.max(0.28, sd.y) * 180,
+        fz + sd.z * 180
       );
       this._sunLight.target.updateMatrixWorld();
     }

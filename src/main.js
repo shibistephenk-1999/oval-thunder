@@ -327,6 +327,7 @@ const defaultPrefs = {
   sponsor: LIVERIES[0].sponsor || 'Voltline Energy',
   liveryIndex: 0,
   quality: 'auto',
+  atmosphere: 'sunset2027',
   units: 'MPH',
   camera: 'chase',
   volume: 75,
@@ -506,6 +507,7 @@ const dom = {
   netStatusJoin: document.getElementById('net-status-join'),
 
   setQuality: document.getElementById('set-quality'),
+  setAtmosphere: document.getElementById('set-atmosphere'),
   setUnits: document.getElementById('set-units'),
   setCamera: document.getElementById('set-camera'),
   setVolume: document.getElementById('set-volume'),
@@ -2347,6 +2349,16 @@ function bindUI() {
 
   // Menu Settings
   dom.setQuality.addEventListener('change', () => onQualityChanged(dom.setQuality.value));
+  if (dom.setAtmosphere) {
+    dom.setAtmosphere.value = prefs.atmosphere || 'sunset2027';
+    dom.setAtmosphere.addEventListener('change', () => {
+      prefs.atmosphere = dom.setAtmosphere.value;
+      savePrefs();
+      if (world && typeof world.setAtmosphere === 'function') {
+        world.setAtmosphere(prefs.atmosphere);
+      }
+    });
+  }
   dom.setUnits.addEventListener('change', () => onUnitsChanged(dom.setUnits.value));
   dom.setCamera.addEventListener('change', () => {
     prefs.camera = dom.setCamera.value;
@@ -2556,6 +2568,9 @@ async function boot() {
   setLoading(78, 'Constructing 2-mile banked superspeedway...');
   activeQualityName = initQuality.name;
   world = new World(scene, renderer, initQuality);
+  if (typeof world.setAtmosphere === 'function') {
+    world.setAtmosphere(prefs.atmosphere || 'sunset2027');
+  }
   pickups = new PickupManager(scene);
 
   setLoading(94, 'Rolling stock car onto pole position...');
