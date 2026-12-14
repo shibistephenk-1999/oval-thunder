@@ -115,6 +115,8 @@ function compactCarFields(packet) {
     s: round2(packet.s ?? 0),
     l: roundInt(packet.l ?? packet.lap ?? 0),
     dm: round2(packet.dm ?? packet.damage ?? 0),
+    ni: packet.ni ? 1 : 0,
+    dr: packet.dr ? 1 : 0,
   };
   return out;
 }
@@ -750,6 +752,8 @@ export function createInterpolator({ delayMs = 115, maxExtrapolateMs = 220, maxB
       s: Number(packet.s ?? 0) || 0,
       lap: Number(packet.l ?? packet.lap ?? 0) || 0,
       damage: Number(packet.dm ?? packet.damage ?? 0) || 0,
+      ni: packet.ni ? 1 : 0,
+      dr: packet.dr ? 1 : 0,
     });
 
     if (samples.length > maxBuffer) {
@@ -783,6 +787,8 @@ export function createInterpolator({ delayMs = 115, maxExtrapolateMs = 220, maxB
       res.s = a.s;
       res.lap = a.lap;
       res.damage = a.damage;
+      res.ni = a.ni;
+      res.dr = a.dr;
       res.extrapolating = false;
       return res;
     }
@@ -806,6 +812,8 @@ export function createInterpolator({ delayMs = 115, maxExtrapolateMs = 220, maxB
       res.s = ((last.s + last.speed * dt) % TRACK.length + TRACK.length) % TRACK.length;
       res.lap = last.lap;
       res.damage = last.damage;
+      res.ni = last.ni;
+      res.dr = last.dr;
       res.extrapolating = (renderTime - last.time) > 1;
       return res;
     }
@@ -837,6 +845,8 @@ export function createInterpolator({ delayMs = 115, maxExtrapolateMs = 220, maxB
     res.s = lerpWrapS(a.s, b.s, t);
     res.lap = t < 0.5 ? a.lap : b.lap;
     res.damage = a.damage + (b.damage - a.damage) * t;
+    res.ni = t < 0.5 ? a.ni : b.ni;
+    res.dr = t < 0.5 ? a.dr : b.dr;
     res.extrapolating = false;
 
     // Trim old samples well behind renderTime (keep one anchor before idx)

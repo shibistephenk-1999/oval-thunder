@@ -63,12 +63,14 @@ export class AIDriver {
     this._stuckTimer = 0;
     this._reverseTimer = 0;
     this._reverseDir = 1;
+    this._nitroHold = false;
 
     this._input = {
       throttle: 0,
       brake: 0,
       steer: 0,
       handbrake: false,
+      nitro: false,
     };
   }
 
@@ -85,6 +87,7 @@ export class AIDriver {
       inp.brake = 0;
       inp.steer = 0;
       inp.handbrake = false;
+      inp.nitro = false;
       return inp;
     }
 
@@ -97,6 +100,7 @@ export class AIDriver {
       inp.brake = 0;
       inp.steer = 0;
       inp.handbrake = false;
+      inp.nitro = false;
       return inp;
     }
 
@@ -118,6 +122,7 @@ export class AIDriver {
       // Steer opposite while backing off the wall so nose swings back down track
       inp.steer = this._reverseDir;
       inp.handbrake = false;
+      inp.nitro = false;
       return inp;
     }
 
@@ -133,6 +138,7 @@ export class AIDriver {
       inp.brake = 1.0;
       inp.steer = this._reverseDir;
       inp.handbrake = false;
+      inp.nitro = false;
       return inp;
     }
 
@@ -147,6 +153,7 @@ export class AIDriver {
       inp.brake = car.speed > 20 ? 0.6 : 0;
       inp.steer = wantSteer;
       inp.handbrake = car.speed > 12 && Math.abs(headingErr) > 2.0;
+      inp.nitro = false;
       return inp;
     }
 
@@ -315,19 +322,17 @@ export class AIDriver {
     const desiredYaw = Math.atan2(tx - car.pos.x, tz - car.pos.z);
     const err = wrapAngle(desiredYaw - car.yaw);
 
-    // Subtle countersteer / lateral-velocity damping for smooth slide catches
+    // Subtle countersteer / lateral-velocity damping for smooth grounded Asphalt tracking
     const lx = Math.cos(car.yaw);
     const lz = -Math.sin(car.yaw);
     const vLat = car.vel.x * lx + car.vel.z * lz;
-    const dampTerm = car.speed > 20 ? -0.18 * Math.atan2(vLat, car.speed) : 0;
+    const dampTerm = car.speed > 20 ? -0.15 * Math.atan2(vLat, car.speed) : 0;
 
-    const lock = maxSteerAngle(car.speed);
-    const steerGain = 1.15;
-    let steerCmd = ((err + dampTerm) * steerGain) / Math.max(0.08, lock);
+    let steerCmd = (err + dampTerm) * 5.2;
     if (steerCmd > 1) steerCmd = 1;
     else if (steerCmd < -1) steerCmd = -1;
 
-    // 6. Throttle & brake controller
+    // 6. Throttle, brake & tactical Nitro boost on straightaways
     const dv = vTarget - car.speed;
     const maxThrottle = 0.86 + 0.14 * this.skill;
     let throttle = 0;
@@ -349,15 +354,20 @@ export class AIDriver {
       throttle = 0;
     }
 
-    // Slight throttle feathering if tyres are sliding heavily
-    if (car.slip > 0.65 && throttle > 0.4) {
-      throttle *= Math.max(0.45, 1 - (car.slip - 0.65) * 1.1);
+    // Opportunistic AI Nitro burst on clear straights when charged
+    const onStraight = curvatureAt(car.s) < 0.0012 && Math.abs(err) < 0.08 && brake === 0 && emergencySlow === 0;
+    const carNitro = car.nitro || 0;
+    if (onStraight && (this._nitroHold ? carNitro > 22 : carNitro > 68)) {
+      this._nitroHold = true;
+    } else if (!onStraight || carNitro <= 22) {
+      this._nitroHold = false;
     }
 
     inp.throttle = throttle;
     inp.brake = brake;
     inp.steer = steerCmd;
     inp.handbrake = false;
+    inp.nitro = this._nitroHold && this.skill > 0.35;
     return inp;
   }
 }

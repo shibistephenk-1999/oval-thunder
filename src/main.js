@@ -292,7 +292,7 @@ function makeRemoteInterpolator(carId = 'remote') {
         const adapted = {
           p: [0, 0, 0],
           q: [0, 0, 0, 1],
-          v: 0, st: 0, b: 0, th: 0, r: 1500, g: 1, s: 0, l: 0, dm: 0,
+          v: 0, st: 0, b: 0, th: 0, r: 1500, g: 1, s: 0, l: 0, dm: 0, ni: 0, dr: 0,
         };
         return {
           push(pkt) { inst.push(carId, pkt, performance.now()); },
@@ -303,6 +303,7 @@ function makeRemoteInterpolator(carId = 'remote') {
             adapted.q[0] = r.quat.x; adapted.q[1] = r.quat.y; adapted.q[2] = r.quat.z; adapted.q[3] = r.quat.w;
             adapted.v = r.speed; adapted.st = r.steer; adapted.b = r.brake; adapted.th = r.throttle;
             adapted.r = r.rpm; adapted.g = r.gear; adapted.s = r.s; adapted.l = r.lap; adapted.dm = r.damage;
+            adapted.ni = r.ni || 0; adapted.dr = r.dr || 0;
             return adapted;
           },
           clear() { inst.remove(carId); },
@@ -444,8 +445,8 @@ const aiInfoPool = Array.from({ length: MAX_CARS }, () => ({ id: '', s: 0, d: 0,
 const aiAllCarsBuf = [];
 const pylonRowsBuf = [];
 const audioNearestBuf = [];
-const idleInput = { throttle: 0, brake: 0, steer: 0, handbrake: false };
-const finishCoastInput = { throttle: 0.15, brake: 0.35, steer: 0, handbrake: false };
+const idleInput = { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false };
+const finishCoastInput = { throttle: 0.15, brake: 0.35, steer: 0, handbrake: false, nitro: false };
 const worldInfoObj = {
   cameraPos: new THREE.Vector3(),
   focusPos: new THREE.Vector3(),
@@ -458,14 +459,14 @@ const scratchWorldPt = {};
 const scratchNetPacket = {
   p: [0, 0, 0],
   q: [0, 0, 0, 1],
-  v: 0, st: 0, b: 0, th: 0, r: 1500, g: 1, s: 0, l: 0, dm: 0, t: 0,
+  v: 0, st: 0, b: 0, th: 0, r: 1500, g: 1, s: 0, l: 0, dm: 0, ni: 0, dr: 0, t: 0,
   ai: [],
 };
 const scratchAiPackets = Array.from({ length: MAX_CARS }, () => ({
   id: '',
   p: [0, 0, 0],
   q: [0, 0, 0, 1],
-  v: 0, st: 0, b: 0, th: 0, r: 1500, g: 1, s: 0, l: 0, dm: 0, t: 0,
+  v: 0, st: 0, b: 0, th: 0, r: 1500, g: 1, s: 0, l: 0, dm: 0, ni: 0, dr: 0, t: 0,
 }));
 
 // ============================================================================
@@ -840,6 +841,8 @@ function createCarEntity({ id, name, number, color, accent, sponsor, gridIndex, 
       wheelSpin: 0,
       damage: 0,
       sparks: 0,
+      nitroActive: false,
+      drifting: false,
     },
     vel: { x: 0, y: 0, z: 0 },
     yaw: slot.yaw,
@@ -849,6 +852,9 @@ function createCarEntity({ id, name, number, color, accent, sponsor, gridIndex, 
     gear: 1,
     slip: 0,
     draft: 0,
+    nitro: 50,
+    isDrifting: false,
+    isNitroActive: false,
     startLap,
     crossedStartOffset,
     rawLap: startLap,
@@ -898,6 +904,9 @@ function syncEntityFromPhysics(car, snapPrev = false) {
   car.gear = ph.gear;
   car.slip = ph.slip || 0;
   car.draft = ph.draft || 0;
+  car.nitro = ph.nitro !== undefined ? ph.nitro : 50;
+  car.isDrifting = Boolean(ph.isDrifting);
+  car.isNitroActive = Boolean(ph.isNitroActive);
 
   const v = car.visual;
   v.speed = ph.speed;
@@ -906,6 +915,8 @@ function syncEntityFromPhysics(car, snapPrev = false) {
   v.throttle = ph.throttle;
   v.wheelSpin = ph.wheelSpin;
   v.damage = ph.damage;
+  v.nitroActive = Boolean(ph.isNitroActive);
+  v.drifting = Boolean(ph.isDrifting);
 }
 
 function startQuickRace() {
@@ -1477,6 +1488,11 @@ function stepPhysics(dt, playerInput) {
     if (!c.physics) continue;
     syncEntityFromPhysics(c, false);
 
+    if (c.isLocal && c.physics.nitroJustActivated) {
+      cameraCtrl.triggerShake(0.14);
+      try { GameAudio.nitroIgnite(); } catch (_) { /* ignore */ }
+    }
+
     const wallHit = c.physics.wallHit || 0;
     const carHit = c.physics.carHit || 0;
     const hit = Math.max(wallHit, carHit);
@@ -1527,6 +1543,8 @@ function sendMultiplayerState() {
   pkt.s = c.s;
   pkt.l = c.rawLap;
   pkt.dm = c.visual.damage;
+  pkt.ni = c.isNitroActive ? 1 : 0;
+  pkt.dr = c.isDrifting ? 1 : 0;
   pkt.t = now;
 
   if (race.isHost) {
@@ -1548,6 +1566,8 @@ function sendMultiplayerState() {
       ap.s = car.s;
       ap.l = car.rawLap;
       ap.dm = car.visual.damage;
+      ap.ni = car.isNitroActive ? 1 : 0;
+      ap.dr = car.isDrifting ? 1 : 0;
       ap.t = now;
       pkt.ai.push(ap);
     }
@@ -1611,6 +1631,10 @@ function updateRemoteCars(frameDt) {
     c.visual.brake = snap.b || 0;
     c.visual.throttle = snap.th || 0;
     c.visual.damage = snap.dm || 0;
+    c.visual.nitroActive = Boolean(snap.ni);
+    c.visual.drifting = Boolean(snap.dr);
+    c.isNitroActive = Boolean(snap.ni);
+    c.isDrifting = Boolean(snap.dr);
     c.visual.wheelSpin += (c.visual.speed / WHEEL_RADIUS) * frameDt;
     c.visual.sparks = Math.max(0, c.visual.sparks - frameDt * 3.0);
 

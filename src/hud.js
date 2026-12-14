@@ -64,6 +64,9 @@ export class HudManager {
     this.elThrottleFill = document.getElementById('hud-throttle-fill');
     this.elBrakeFill = document.getElementById('hud-brake-fill');
 
+    this.elNitroBox = document.getElementById('hud-nitro-box');
+    this.elNitroFill = document.getElementById('hud-nitro-fill');
+    this.elNitroVal = document.getElementById('hud-nitro-val');
     this.elDraftBox = document.getElementById('hud-draft-box');
     this.elDraftFill = document.getElementById('hud-draft-fill');
     this.elDraftVal = document.getElementById('hud-draft-val');
@@ -505,6 +508,17 @@ export class HudManager {
       // Gap Ahead / Behind
       this._setText(this.elGapAhead, car.position <= 1 ? 'LEADER' : formatGap(car.gapAhead, '+'));
       this._setText(this.elGapBehind, car.position >= standings.length ? '--' : formatGap(car.gapBehind, '-'));
+
+      // Nitro Boost Meter (Asphalt Drift-to-Charge)
+      const nitro = clamp(car.nitro !== undefined ? car.nitro : 50, 0, 100);
+      const nitroPct = Math.round(nitro);
+      const nitroLabel = car.isNitroActive ? 'BOOST!' : (car.isDrifting ? `DRIFT +${nitroPct}%` : `${nitroPct}%`);
+      this._setText(this.elNitroVal, nitroLabel);
+      if (this.elNitroFill) this.elNitroFill.style.width = `${nitroPct}%`;
+      if (this.elNitroBox) {
+        this.elNitroBox.classList.toggle('nitro-active', Boolean(car.isNitroActive));
+        this.elNitroBox.classList.toggle('drift-charging', Boolean(car.isDrifting) && !car.isNitroActive);
+      }
 
       // Draft Meter
       const draft = clamp(car.draft || 0, 0, 1);

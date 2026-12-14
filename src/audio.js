@@ -818,4 +818,36 @@ export const GameAudio = {
       osc.stop(t + idx * 0.055 + 0.24);
     });
   },
+
+  nitroIgnite() {
+    if (!ctx || !compressor || !whiteNoiseBuf) return;
+    tryResume();
+    const t = ctx.currentTime;
+    // Deep turbine thump + rising cyan plasma whoosh
+    const sub = ctx.createOscillator();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(110, t);
+    sub.frequency.exponentialRampToValueAtTime(340, t + 0.24);
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.001, t);
+    sg.gain.linearRampToValueAtTime(0.24, t + 0.025);
+    sg.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
+    sub.connect(sg).connect(compressor);
+    sub.start(t);
+    sub.stop(t + 0.32);
+
+    const jet = ctx.createBufferSource();
+    jet.buffer = whiteNoiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(650, t);
+    bp.frequency.exponentialRampToValueAtTime(3200, t + 0.28);
+    const jg = ctx.createGain();
+    jg.gain.setValueAtTime(0.20, t);
+    jg.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    jet.connect(bp).connect(jg).connect(compressor);
+    jet.start(t);
+    jet.stop(t + 0.36);
+  },
 };

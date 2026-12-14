@@ -78,9 +78,11 @@ const _vLeft = new THREE.Vector3();
 const _vUp = new THREE.Vector3();
 const _mBasis = new THREE.Matrix4();
 const _qSurf = new THREE.Quaternion();
+const _qDriftYaw = new THREE.Quaternion();
 const _qPitch = new THREE.Quaternion();
 const _qRoll = new THREE.Quaternion();
 const _axisX = new THREE.Vector3(1, 0, 0);
+const _axisY = new THREE.Vector3(0, 1, 0);
 const _axisZ = new THREE.Vector3(0, 0, 1);
 
 // Scratch state for OBB SAT collision solver
@@ -203,6 +205,14 @@ export class CarPhysics {
     this.wallHit = 0;
     this.carHit = 0;
     this.frozen = false;
+
+    // Grounded Asphalt drift & nitro state
+    this.nitro = 50;
+    this.nitroMax = 100;
+    this.isDrifting = false;
+    this.isNitroActive = false;
+    this.driftVisualYaw = 0;
+    this.nitroJustActivated = false;
 
     // Internal smoothed / monotonic state
     this._unwrappedS = 0;
@@ -329,6 +339,10 @@ export class CarPhysics {
     this._aySmooth = 0;
     this._pitch = 0;
     this._roll = 0;
+    this.isDrifting = false;
+    this.isNitroActive = false;
+    this.driftVisualYaw = 0;
+    this.nitroJustActivated = false;
     this.onTrack = this.d >= TRACK.innerEdge - TRACK.apronWidth && this.d <= TRACK.outerEdge;
 
     // Pick appropriate gear for reset speed
@@ -363,11 +377,13 @@ export class CarPhysics {
     const inBrake = input ? Math.max(0, Math.min(1, input.brake || 0)) : 0;
     const inSteer = input ? Math.max(-1, Math.min(1, input.steer || 0)) : 0;
     const handbrake = !!(input && input.handbrake);
+    const inNitro = !!(input && input.nitro);
 
     this.throttle = inThrottle;
     this.brake = inBrake;
     this.wallHit = 0;
     this.carHit = 0;
+    this.nitroJustActivated = false;
 
     // Frozen on starting grid: stay planted, allow revving V8 engine & turning wheels visually
     if (this.frozen) {
@@ -437,10 +453,10 @@ export class CarPhysics {
       this.onTrack = false;
     }
 
-    // 4. Speed-sensitive steering smoothing & lock
-    let steerRate = 2.6 + 2.2 / (1 + Math.abs(vf) / 30);
+    // 4. Crisp Asphalt steering smoothing (responsive turn-in, fast recenter)
+    let steerRate = 5.4 + 2.6 / (1 + Math.abs(vf) / 36);
     if (Math.abs(inSteer) < Math.abs(this.steer) || inSteer * this.steer < 0) {
-      steerRate *= 1.45;
+      steerRate *= 1.65;
     }
     const steerDiff = inSteer - this.steer;
     const maxSteerStep = steerRate * dt;
@@ -449,7 +465,6 @@ export class CarPhysics {
     } else {
       this.steer += steerDiff > 0 ? maxSteerStep : -maxSteerStep;
     }
-    const delta = this.steer * maxSteerAngle(vf);
 
     // 5. Aerodynamic drafting (slipstream + side draft)
     let draftTarget = 0;
@@ -495,203 +510,161 @@ export class CarPhysics {
     }
     this.draft += (Math.min(1, draftTarget) - this.draft) * Math.min(1, dt * 8);
 
-    // 6. Aerodynamics & damage penalties
-    const dmgDrag = 1 + 0.14 * this.damage;
-    const dmgPower = 1 - 0.08 * this.damage;
-    const dmgGrip = 1 - 0.10 * this.damage;
+    // 6. Grounded Asphalt Drift & Drift-to-Charge Nitro State Machine (with hysteresis)
+    if (this._slowTimer > 0) this._slowTimer = Math.max(0, this._slowTimer - dt);
+    const rocketSlowMult = this._slowTimer > 0 ? 0.50 : 1.0;
 
-    const vSq = this.vel.x * this.vel.x + this.vel.z * this.vel.z;
-    const vMag = Math.sqrt(vSq);
-    const cdEff = p.CdA * (1 - 0.30 * this.draft) * dmgDrag;
-    const fDrag = 0.5 * p.rho * cdEff * vSq;
-    const fDown = 0.5 * p.rho * p.ClA * vSq;
+    const prevNitro = this.isNitroActive;
+    const canActivateNitro = prevNitro ? this.nitro > 0.5 : this.nitro >= 10;
+    this.isNitroActive = inNitro && canActivateNitro;
 
-    // 7. Normal load from gravity + banked bowl centripetal force + aero downforce
-    const vTrack = this.vel.x * _center.tx + this.vel.z * _center.tz;
-    const kEff = k > 0 ? k / Math.max(0.2, 1 + this.d * k) : 0;
-    const aBowl = vTrack * vTrack * kEff * sinBank;
-    const fzTotal = Math.max(2000, m * (G * sny + aBowl) + fDown);
+    if (this.isNitroActive) {
+      // Asphalt rule: activating Nitro snaps cleanly out of drift!
+      this.isDrifting = false;
+      this.nitro = Math.max(0, this.nitro - 24 * dt);
+      if (!prevNitro) this.nitroJustActivated = true;
+    } else {
+      const startDrift = handbrake && Math.abs(inSteer) > 0.08 && vf > 16;
+      const keepDrift = this.isDrifting && handbrake && vf > 13.5;
+      this.isDrifting = startDrift || keepDrift;
 
-    // 4-wheel vertical loads with longitudinal & lateral weight transfer
-    const dfzLong = (m * this._axSmooth * p.hCg) / wb;
-    const fzFront = Math.max(
-      0.18 * fzTotal,
-      Math.min(0.82 * fzTotal, fzTotal * (p.lr / wb) - dfzLong)
-    );
-    const fzRear = fzTotal - fzFront;
+      // Charge Nitro from drifting (fast), slipstream drafting, and light racing trickle
+      let nitroGain = 0;
+      if (this.isDrifting) nitroGain += 24;
+      if (this.draft > 0.22) nitroGain += 12 * this.draft;
+      if (vf > 22 && this.onTrack) nitroGain += 2.2;
+      this.nitro = Math.min(this.nitroMax, this.nitro + nitroGain * dt);
+    }
 
-    const dfzLatF = (0.54 * m * this._aySmooth * p.hCg) / p.trackWidth;
-    const dfzLatR = (0.46 * m * this._aySmooth * p.hCg) / p.trackWidth;
-    const fzFL = Math.max(300, 0.5 * fzFront - dfzLatF);
-    const fzFR = Math.max(300, 0.5 * fzFront + dfzLatF);
-    const fzRL = Math.max(300, 0.5 * fzRear - dfzLatR);
-    const fzRR = Math.max(300, 0.5 * fzRear + dfzLatR);
+    // 7. 4-speed gearbox, auto-shift & engine RPM (gives roaring V8 audio + shift lights)
+    const effThrottle = this.isNitroActive ? 1.0 : inThrottle;
+    this.throttle = effThrottle;
 
-    // 8. 4-speed gearbox, auto-shift & engine RPM
     if (this._shiftTimer > 0) this._shiftTimer = Math.max(0, this._shiftTimer - dt);
     if (this._shiftCooldown > 0) this._shiftCooldown = Math.max(0, this._shiftCooldown - dt);
 
     const gearRatio = p.gears[this.gear - 1] * p.finalDrive;
     const wheelRpm = Math.max(0, vf / p.rWheel) * RAD_TO_RPM;
-    let targetRpm = Math.max(p.idleRpm, wheelRpm * gearRatio);
-    // Clutch slip on launch
-    if (this.gear === 1 && vf < 10 && inThrottle > 0.05) {
-      const launchRpm = 2800 + inThrottle * 1600;
+    let targetRpm = Math.max(p.idleRpm, wheelRpm * gearRatio * (this.isNitroActive ? 1.05 : 1.0));
+    if (this.gear === 1 && vf < 10 && effThrottle > 0.05) {
+      const launchRpm = 2800 + effThrottle * 1800;
       if (launchRpm > targetRpm) targetRpm = launchRpm;
     }
-    const clampedTargetRpm = Math.min(p.revLimit + 150, targetRpm);
+    const clampedTargetRpm = Math.min(p.revLimit + (this.isNitroActive ? 250 : 120), targetRpm);
     this.rpm += (clampedTargetRpm - this.rpm) * Math.min(1, dt * 18);
 
     if (this._shiftCooldown <= 0) {
-      if (this.gear < 4 && this.rpm > p.shiftUpRpm && inThrottle > 0.2) {
+      if (this.gear < 4 && this.rpm > p.shiftUpRpm && effThrottle > 0.2) {
         this.gear += 1;
-        this._shiftTimer = 0.09;
-        this._shiftCooldown = 0.35;
+        this._shiftTimer = 0.07;
+        this._shiftCooldown = 0.30;
       } else if (this.gear > 1 && this.rpm < p.shiftDownRpm + 450 * inBrake) {
         this.gear -= 1;
-        this._shiftTimer = 0.06;
-        this._shiftCooldown = 0.35;
+        this._shiftTimer = 0.05;
+        this._shiftCooldown = 0.30;
       }
     }
 
-    // 9. Longitudinal drive, engine brake, service brake & handbrake
-    if (this._slowTimer > 0) this._slowTimer = Math.max(0, this._slowTimer - dt);
-    const rocketSlowMult = this._slowTimer > 0 ? 0.48 : 1.0;
-    const effThrottle = inThrottle * (this._shiftTimer > 0 ? 0.25 : 1.0) * rocketSlowMult;
-    const torque = engineTorque(this.rpm) * effThrottle * dmgPower;
-    const fDrive = (torque * p.gears[this.gear - 1] * p.finalDrive * p.drivetrainEff) / p.rWheel;
-    const fEngBrake =
-      vf > 1.0 ? (1 - inThrottle) * 0.045 * Math.max(0, this.rpm - p.idleRpm) : 0;
-    const fBrakeTot = inBrake * p.maxBrakeForce;
-    const fHandbrake = handbrake ? 0.85 * p.maxBrakeForce : 0;
+    // 8. Grounded Asphalt Drive, Steering & Frame-Rate-Independent Lateral Grip
+    const prevVx = this.vel.x;
+    const prevVz = this.vel.z;
 
-    let fxF = 0;
-    let fxR = 0;
-    if (vf > 0.3) {
-      fxF = -fBrakeTot * p.brakeBiasFront;
-      fxR = fDrive - fBrakeTot * (1 - p.brakeBiasFront) - fHandbrake - fEngBrake;
-    } else if (vf < -0.3) {
-      fxF = fBrakeTot * p.brakeBiasFront;
-      fxR = fDrive + fBrakeTot * (1 - p.brakeBiasFront) + fHandbrake;
-      if (inBrake > 0.2 && inThrottle < 0.1 && vf > -12) {
-        fxR = -inBrake * 5000; // continue reversing up to -12 m/s
-      }
-    } else {
-      if (inBrake > 0.2 && inThrottle < 0.1) {
-        fxF = 0;
-        fxR = -inBrake * 6000; // engage reverse from rest
+    const surfMaxMult = this.d >= TRACK.innerEdge ? 1.0 : (this.d >= TRACK.innerEdge - TRACK.apronWidth ? 0.96 : 0.62);
+    const dmgSpeedMult = 1 - 0.09 * this.damage;
+    // ~90 m/s (201 mph) unassisted, ~216 mph in full draft, ~248 mph on Nitro!
+    const baseMaxSpeed = 90.0 * (1 + 0.075 * this.draft) * surfMaxMult * dmgSpeedMult * rocketSlowMult;
+    const targetMaxSpeed = this.isNitroActive ? baseMaxSpeed * 1.24 : baseMaxSpeed;
+
+    // Direct Asphalt steering: nimble at low speed, super-planted at 200 mph, +45% turn authority while drifting
+    const steerSpeedFactor = Math.min(1, Math.abs(vf) / 7.5);
+    const baseTurnRate = 0.64 + 0.92 / (1 + Math.pow(Math.abs(vf) / 28, 1.4));
+    const turnRate = this.isDrifting ? baseTurnRate * 1.45 : baseTurnRate;
+    const dirSign = vf < -0.5 ? -1 : 1;
+    const targetOmega = this.steer * turnRate * steerSpeedFactor * dirSign;
+    this.omega += (targetOmega - this.omega) * (1 - Math.exp(-16 * dt));
+
+    if (Math.abs(vf) < 0.8) {
+      this.omega *= Math.exp(-10 * dt);
+    }
+    if (this.omega > 5) this.omega = 5;
+    else if (this.omega < -5) this.omega = -5;
+
+    // Update heading yaw first so lateral friction bends velocity cleanly into the turn
+    this.yaw += this.omega * dt;
+    if (this.yaw > Math.PI) this.yaw -= 2 * Math.PI;
+    else if (this.yaw <= -Math.PI) this.yaw += 2 * Math.PI;
+
+    const fxNew = Math.sin(this.yaw);
+    const fzNew = Math.cos(this.yaw);
+    const lxNew = Math.cos(this.yaw);
+    const lzNew = -Math.sin(this.yaw);
+
+    // Project current velocity into updated car frame
+    const vfCur = this.vel.x * fxNew + this.vel.z * fzNew;
+    const vlCur = this.vel.x * lxNew + this.vel.z * lzNew;
+
+    // Longitudinal acceleration (checking forward speed vfCur, NOT total velocity magnitude!)
+    let axCmd = 0;
+    if (effThrottle > 0.02) {
+      if (vfCur < targetMaxSpeed) {
+        const ratio = Math.max(0, vfCur / Math.max(10, targetMaxSpeed));
+        const baseAccel = this.isNitroActive ? 45.0 : 25.0;
+        const accelCurve = this.isNitroActive
+          ? (1.05 - 0.35 * ratio)
+          : (1.18 - 0.68 * ratio * ratio);
+        axCmd += effThrottle * baseAccel * Math.max(0.24, accelCurve) * rocketSlowMult;
       } else {
-        fxF = 0;
-        fxR = fDrive;
+        // Smooth bleed-down back to base max speed when Nitro ends
+        axCmd -= (vfCur - targetMaxSpeed) * 2.4;
       }
     }
 
-    // 10. Tyre slip angles, 4-wheel load-sensitive Pacejka lateral force & friction circle
-    const vDenom = Math.max(Math.abs(vf), 2.0);
-    const vlF = vl + this.omega * p.lf;
-    const vlR = vl - this.omega * p.lr;
-    const alphaF = delta - Math.atan2(vlF, vDenom);
-    const alphaR = -Math.atan2(vlR, vDenom);
-
-    const sg = surfGrip * dmgGrip;
-    const fmaxF = (muEff(fzFL, sg, p) * fzFL + muEff(fzFR, sg, p) * fzFR) * p.frontGrip;
-    const rearHBScale = handbrake ? 0.65 : 1.0;
-    const fmaxR =
-      (muEff(fzRL, sg, p) * fzRL + muEff(fzRR, sg, p) * fzRR) * p.rearGrip * rearHBScale;
-
-    let fyF = fmaxF * pacejkaNorm(alphaF, p);
-    let fyR = fmaxR * pacejkaNorm(alphaR, p);
-
-    // Friction ellipse per axle
-    const lgr = p.longGripRatio;
-    const fTotF = Math.hypot(fxF / lgr, fyF);
-    if (fTotF > fmaxF && fTotF > 1e-6) {
-      const sc = fmaxF / fTotF;
-      fxF *= sc;
-      fyF *= sc;
-    }
-    const fTotR = Math.hypot(fxR / lgr, fyR);
-    if (fTotR > fmaxR && fTotR > 1e-6) {
-      const sc = fmaxR / fTotR;
-      fxR *= sc;
-      fyR *= sc;
-    }
-
-    // 11. Combine tyre forces in car frame (rotating front tyres by steer angle -> cornering drag)
-    const cd = Math.cos(delta);
-    const sd = Math.sin(delta);
-    let fxCar = fxF * cd - fyF * sd + fxR;
-    let fyCar = fxF * sd + fyF * cd + fyR;
-
-    // Rolling resistance, infield grass drag & aerodynamic drag
-    if (vMag > 0.1) {
-      const fRoll = crr * fzTotal + grassDrag * m * vMag;
-      const totalRes = fRoll + fDrag;
-      fxCar -= totalRes * (vf / vMag);
-      fyCar -= totalRes * (vl / vMag);
-    } else if (inThrottle < 0.05 && inBrake < 0.05) {
-      // Gentle static hold so parked car doesn't creep endlessly
-      this.vel.x *= Math.max(0, 1 - dt * 8);
-      this.vel.z *= Math.max(0, 1 - dt * 8);
-    }
-
-    // 12. Transform forces to world XZ and apply banked-surface normal projection + gravity/bowl
-    let fWx = fxCar * fx + fyCar * lx;
-    let fWz = fxCar * fz + fyCar * lz;
-
-    if (sinBank > 1e-4) {
-      const ux = snx / sinBank;
-      const uz = snz / sinBank;
-      const fIn = fWx * ux + fWz * uz;
-      const corr = fIn * (sny - 1);
-      fWx += corr * ux;
-      fWz += corr * uz;
-    }
-
-    const fBankMag = m * (G * sny + aBowl);
-    fWx += fBankMag * snx;
-    fWz += fBankMag * snz;
-
-    // 13. Yaw torque + crisp planted stability & sideslip damping (no ice-skating, still slides on handbrake)
-    let tauZ = p.lf * (fxF * sd + fyF * cd) - p.lr * fyR;
-    const beta = Math.atan2(vl, Math.max(Math.abs(vf), 4.0));
-    if (Math.abs(vf) > 10 && !handbrake) {
-      const spdScale = Math.min(1, Math.abs(vf) / 35);
-      const omegaRef = (vf * Math.tan(delta)) / (wb * (1 + 0.00038 * vf * vf));
-      tauZ -= (this.omega - omegaRef) * 1450 * spdScale;
-      // Progressive lateral slip stabilization so the rear hooks up cleanly on corner exit
-      if (Math.abs(beta) > 0.04) {
-        const excess = Math.abs(beta) - 0.04;
-        const stab = Math.min(9500, excess * 32000) * spdScale;
-        tauZ += beta > 0 ? stab : -stab;
-        // Gently scrub excess sideways drift velocity when tyres are on asphalt
-        if (this.onTrack) {
-          const latDamp = Math.min(9000, Math.abs(vl) * 950) * spdScale;
-          fWx -= (vl > 0 ? latDamp : -latDamp) * lx;
-          fWz -= (vl > 0 ? latDamp : -latDamp) * lz;
-        }
+    if (inBrake > 0.02 && !this.isNitroActive) {
+      if (vfCur > 0.8) {
+        axCmd -= inBrake * 42.0;
+      } else if (vfCur > -14.0) {
+        axCmd -= inBrake * 18.0;
       }
     }
 
-    // 14. Semi-implicit Euler integration
-    const axW = fWx / m;
-    const azW = fWz / m;
-    this.vel.x += axW * dt;
-    this.vel.z += azW * dt;
-    this.omega += (tauZ / p.Iz) * dt;
-    if (Math.abs(vf) < 1.0) {
-      this.omega *= Math.max(0, 1 - 6 * dt);
+    // Light drift drag & off-throttle coasting drag
+    if (this.isDrifting) {
+      axCmd -= 3.6;
     }
-    // Clamp runaway angular rate
-    if (this.omega > 6) this.omega = 6;
-    else if (this.omega < -6) this.omega = -6;
+    if (effThrottle <= 0.02 && inBrake <= 0.02) {
+      if (Math.abs(vfCur) > 0.25) {
+        axCmd -= Math.sign(vfCur) * (2.0 + 0.055 * Math.abs(vfCur));
+      } else {
+        axCmd -= vfCur * 10;
+      }
+    }
+    if (!this.onTrack && Math.abs(vfCur) > 1.0) {
+      axCmd -= Math.sign(vfCur) * 7.5;
+    }
+
+    let vfNext = vfCur + axCmd * dt;
+    // Prevent forward braking from overshooting instantly into reverse while throttle is held
+    if (vfCur > 0.1 && vfNext < 0 && effThrottle > 0.05) vfNext = 0;
+
+    // Exponential lateral grip: rock-solid zero-slip grip normally, controlled Asphalt power-slide when drifting!
+    const latDamp = (this.isDrifting ? 3.2 : 12.5) * surfGrip;
+    const vlNext = vlCur * Math.exp(-latDamp * dt);
+
+    this.vel.x = vfNext * fxNew + vlNext * lxNew;
+    this.vel.z = vfNext * fzNew + vlNext * lzNew;
+
+    // Gentle gravity pull down steep banking only when creeping very slowly (< 12 m/s)
+    if (sinBank > 0.08 && Math.abs(vfNext) < 12) {
+      const slowScale = (1 - Math.abs(vfNext) / 12) * 2.2;
+      this.vel.x += snx * slowScale * dt;
+      this.vel.z += snz * slowScale * dt;
+    }
+
+    const axW = (this.vel.x - prevVx) / dt;
+    const azW = (this.vel.z - prevVz) / dt;
 
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.z * dt;
-    this.yaw += this.omega * dt;
-    // Keep yaw wrapped in (-pi, pi]
-    if (this.yaw > Math.PI) this.yaw -= 2 * Math.PI;
-    else if (this.yaw <= -Math.PI) this.yaw += 2 * Math.PI;
 
     // 15. Outer SAFER barrier collision (d > TRACK.outerEdge - halfWidth)
     const dWall = TRACK.outerEdge - p.halfWidth;
@@ -752,28 +725,34 @@ export class CarPhysics {
     this.vel.y = (newY - prevY) / dt;
     this.pos.y = newY;
 
-    const fxNew = Math.sin(this.yaw);
-    const fzNew = Math.cos(this.yaw);
-    this.speed = this.vel.x * fxNew + this.vel.z * fzNew;
+    const fxPost = Math.sin(this.yaw);
+    const fzPost = Math.cos(this.yaw);
+    const lxPost = Math.cos(this.yaw);
+    const lzPost = -Math.sin(this.yaw);
+    this.speed = this.vel.x * fxPost + this.vel.z * fzPost;
+    const vlPost = this.vel.x * lxPost + this.vel.z * lzPost;
     this.wheelSpin += (this.speed / p.rWheel) * dt;
 
     // Smooth body-frame accelerations for weight transfer & visual pitch/roll
-    const axBody = axW * fx + azW * fz;
-    const ayBody = axW * lx + azW * lz;
+    const axBody = axW * fxPost + azW * fzPost;
+    const ayBody = axW * lxPost + azW * lzPost;
     const alphaAccel = Math.min(1, dt * 14);
     this._axSmooth += (axBody - this._axSmooth) * alphaAccel;
     this._aySmooth += (ayBody - this._aySmooth) * alphaAccel;
 
-    // Tyre slide intensity 0..1 (lateral slip angle + wheelspin/lockup)
-    const latSlip = Math.max(Math.abs(alphaF), Math.abs(alphaR));
-    const latNorm = Math.max(0, Math.min(1, (latSlip - 0.08) / 0.22));
-    const longSlip = handbrake && vMag > 6 ? 0.85 : 0;
-    this.slip = Math.max(latNorm, longSlip);
+    // Tyre slide intensity 0..1 (lights up tyre squeal & drift smoke during drifts!)
+    const slipRatio = Math.abs(vlPost) / Math.max(12, Math.abs(this.speed));
+    const latNorm = Math.max(0, Math.min(1, (slipRatio - 0.08) / 0.24));
+    this.slip = this.isDrifting ? Math.max(0.85, latNorm) : latNorm;
 
-    // Visual suspension pitch (+X = nose down on brake, -X = nose up on accel)
+    // Visual drift tail-kick yaw (~23 deg outward on drift, smoothly recentered — 100% grounded!)
+    const targetDriftYaw = this.isDrifting ? this.steer * 0.40 : 0;
+    this.driftVisualYaw += (targetDriftYaw - this.driftVisualYaw) * (1 - Math.exp(-8.5 * dt));
+
+    // Visual suspension pitch (+X = nose down on brake, -X = nose up on accel/Nitro)
     // and roll (+Z = lean right / left side up in a left turn)
-    const targetPitch = Math.max(-0.045, Math.min(0.055, -this._axSmooth * 0.0032));
-    const targetRoll = Math.max(-0.065, Math.min(0.065, this._aySmooth * 0.0022));
+    const targetPitch = Math.max(-0.055, Math.min(0.055, -this._axSmooth * 0.0028));
+    const targetRoll = Math.max(-0.065, Math.min(0.065, this._aySmooth * 0.0020));
     const suspLerp = Math.min(1, dt * 12);
     this._pitch += (targetPitch - this._pitch) * suspLerp;
     this._roll += (targetRoll - this._roll) * suspLerp;
@@ -808,10 +787,11 @@ export class CarPhysics {
     _mBasis.makeBasis(_vLeft, _vUp, _vFwd);
     _qSurf.setFromRotationMatrix(_mBasis);
 
-    // Apply visual suspension pitch & roll in car local frame
+    // Apply grounded visual drift tail-kick yaw + suspension pitch & roll in car local frame
+    _qDriftYaw.setFromAxisAngle(_axisY, this.driftVisualYaw);
     _qPitch.setFromAxisAngle(_axisX, this._pitch);
     _qRoll.setFromAxisAngle(_axisZ, this._roll);
-    this.quat.copy(_qSurf).multiply(_qPitch).multiply(_qRoll);
+    this.quat.copy(_qSurf).multiply(_qDriftYaw).multiply(_qPitch).multiply(_qRoll);
   }
 }
 

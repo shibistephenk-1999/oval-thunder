@@ -1217,6 +1217,25 @@ html, body {
   box-shadow: 0 0 16px rgba(0, 212, 255, 0.25);
 }
 
+.status-meter.nitro-active {
+  border-color: rgba(0, 229, 255, 0.95);
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.55);
+}
+
+.status-meter.drift-charging {
+  border-color: rgba(255, 184, 0, 0.85);
+  box-shadow: 0 0 18px rgba(255, 184, 0, 0.40);
+}
+
+.status-meter kbd {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 3px;
+  padding: 0 4px;
+  font-size: 9px;
+  color: #e2e8f0;
+}
+
 .meter-head {
   display: flex;
   align-items: center;
@@ -1260,6 +1279,17 @@ html, body {
   height: 100%;
   border-radius: 99px;
   transition: width 0.08s linear;
+}
+
+.nitro-fill {
+  width: 50%;
+  background: linear-gradient(90deg, #0095ff, #00e5ff, #b8ffff);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
+}
+
+.status-meter.drift-charging .nitro-fill {
+  background: linear-gradient(90deg, #ff7a00, #ffb800, #fff099);
+  box-shadow: 0 0 10px rgba(255, 184, 0, 0.75);
 }
 
 .draft-fill {
@@ -1883,6 +1913,13 @@ html, body {
   font-size: 1.45rem !important;
 }
 .pedal-rocket.hidden { display: none !important; }
+.pedal-nitro {
+  background: linear-gradient(135deg, rgba(0, 150, 255, 0.9), rgba(0, 229, 255, 0.9)) !important;
+  border-color: rgba(165, 243, 252, 0.85) !important;
+  color: #061420 !important;
+  font-size: 1.35rem !important;
+  font-weight: 900 !important;
+}
 @keyframes rocketPulse {
   from { transform: scale(1); }
   to { transform: scale(1.03); }

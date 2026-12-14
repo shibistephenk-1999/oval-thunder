@@ -1463,11 +1463,12 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
   underglowMesh.position.set(0, 0.055, 0);
   group.add(underglowMesh);
 
-  // Dual Rear Exhaust Backfire Flames (pops blue/orange on high-RPM upshifts & throttle bursts!)
-  const flameL = new THREE.Mesh(shared.flameGeo, shared.flameMat);
+  // Dual Rear Exhaust Backfire & Nitro Afterburner Flames (cloned mat so Nitro turns electric-cyan per car!)
+  const flameMat = shared.flameMat.clone();
+  const flameL = new THREE.Mesh(shared.flameGeo, flameMat);
   flameL.position.set(-0.46, 0.24, -2.75);
   flameL.visible = false;
-  const flameR = new THREE.Mesh(shared.flameGeo, shared.flameMat);
+  const flameR = new THREE.Mesh(shared.flameGeo, flameMat);
   flameR.position.set(0.46, 0.24, -2.75);
   flameR.visible = false;
   group.add(flameL, flameR);
@@ -1540,6 +1541,7 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
     _rotorHeat: 0,
     _flameL: flameL,
     _flameR: flameR,
+    _flameMat: flameMat,
     _flameTimer: 0,
     _prevThrottle: 0,
     _splitterMesh: splitterMesh,
@@ -1587,25 +1589,41 @@ export function updateCarMesh(group, visual, dt) {
     ud._rotorMat.emissiveIntensity = ud._rotorHeat * ud._rotorHeat * 3.8;
   }
 
-  // Pop blue/amber exhaust flames on throttle lift at high speed or full-throttle surges
+  // Pop blue/amber exhaust flames on throttle lift, or blazing electric-cyan twin jets during Nitro!
   if (ud._flameL && ud._flameR) {
-    if (speedAbs > 38 && ud._prevThrottle > 0.7 && throttle < 0.35) {
-      ud._flameTimer = 0.16;
-    } else if (speedAbs > 74 && throttle > 0.92 && nextRand(ud) < stepDt * 2.2) {
-      ud._flameTimer = 0.09;
-    }
-    ud._prevThrottle = throttle;
-    if (ud._flameTimer > 0) {
-      ud._flameTimer -= stepDt;
-      const sc = 0.75 + nextRand(ud) * 0.65;
+    if (v.nitroActive) {
+      if (ud._flameMat) {
+        ud._flameMat.color.setHex(0x00e5ff);
+        ud._flameMat.opacity = 0.96;
+      }
+      const sc = 1.35 + nextRand(ud) * 0.75;
       ud._flameL.visible = true;
       ud._flameR.visible = true;
-      ud._flameL.scale.set(sc * 0.9, sc * 0.9, sc * 1.25);
-      ud._flameR.scale.set(sc * 0.9, sc * 0.9, sc * 1.25);
+      ud._flameL.scale.set(sc * 1.15, sc * 1.15, sc * 2.35);
+      ud._flameR.scale.set(sc * 1.15, sc * 1.15, sc * 2.35);
     } else {
-      ud._flameL.visible = false;
-      ud._flameR.visible = false;
+      if (speedAbs > 38 && ud._prevThrottle > 0.7 && throttle < 0.35) {
+        ud._flameTimer = 0.16;
+      } else if (speedAbs > 74 && throttle > 0.92 && nextRand(ud) < stepDt * 2.2) {
+        ud._flameTimer = 0.09;
+      }
+      if (ud._flameTimer > 0) {
+        ud._flameTimer -= stepDt;
+        if (ud._flameMat) {
+          ud._flameMat.color.setHex(0x60d8ff);
+          ud._flameMat.opacity = 0.88;
+        }
+        const sc = 0.75 + nextRand(ud) * 0.65;
+        ud._flameL.visible = true;
+        ud._flameR.visible = true;
+        ud._flameL.scale.set(sc * 0.9, sc * 0.9, sc * 1.25);
+        ud._flameR.scale.set(sc * 0.9, sc * 0.9, sc * 1.25);
+      } else {
+        ud._flameL.visible = false;
+        ud._flameR.visible = false;
+      }
     }
+    ud._prevThrottle = throttle;
   }
 
   // 3) Damage visual (dull scuffed paint + crumpled front splitter)
@@ -1626,7 +1644,7 @@ export function updateCarMesh(group, visual, dt) {
     sp.rotation.x = -damage * 0.08;
   }
 
-  // 4) Engine-bay damage smoke
+  // 4) Engine-bay damage smoke + Rear-tyre Asphalt drift smoke!
   const speed = Math.abs(v.speed || 0);
   const sm = ud._smoke;
   let smokeAlive = false;
@@ -1644,6 +1662,22 @@ export function updateCarMesh(group, visual, dt) {
       sm.velocities[idx * 3] = (nextRand(ud) - 0.5) * 0.8;
       sm.velocities[idx * 3 + 1] = 1.4 + nextRand(ud) * 1.1;
       sm.velocities[idx * 3 + 2] = -Math.max(4.0, speed * 0.42);
+    }
+  } else if (v.drifting && speed > 14) {
+    sm.accum += stepDt * 22;
+    while (sm.accum >= 1) {
+      sm.accum -= 1;
+      const idx = sm.cursor;
+      sm.cursor = (sm.cursor + 1) % sm.count;
+      const side = (idx & 1) ? HALF_TRACK : -HALF_TRACK;
+      sm.ages[idx] = 0;
+      sm.maxAges[idx] = 0.30 + nextRand(ud) * 0.24;
+      sm.positions[idx * 3] = side + (nextRand(ud) - 0.5) * 0.24;
+      sm.positions[idx * 3 + 1] = 0.16 + nextRand(ud) * 0.12;
+      sm.positions[idx * 3 + 2] = -HALF_WHEELBASE - 0.2;
+      sm.velocities[idx * 3] = (nextRand(ud) - 0.5) * 1.2;
+      sm.velocities[idx * 3 + 1] = 0.9 + nextRand(ud) * 0.9;
+      sm.velocities[idx * 3 + 2] = -Math.max(5.0, speed * 0.35);
     }
   }
   for (let i = 0; i < sm.count; i++) {

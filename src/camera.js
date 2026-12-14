@@ -202,21 +202,22 @@ export class CameraController {
     const absSpeed = Math.abs(car.visual ? car.visual.speed : (car.speed || 0));
     const speedFrac = clamp(absSpeed / 92, 0, 1);
     const draft = car.draft || 0;
+    const nitroBoost = (car.isNitroActive || (car.visual && car.visual.nitroActive)) ? 1 : 0;
 
     let targetFov = 62;
     let minClearance = 0.8;
 
     if (this.mode === 'chase') {
-      // Minimal speed FOV expansion so the car stays close and readable even at 200+ MPH
-      targetFov = 58 + 5.5 * speedFrac + 1.0 * draft;
+      // Minimal normal speed FOV expansion + crisp +6 deg Nitro surge!
+      targetFov = 58 + 5.0 * speedFrac + 1.0 * draft + 6.0 * nitroBoost;
       minClearance = 0.85;
       this._computeChase(safeDt, car, absSpeed, speedFrac);
     } else if (this.mode === 'cockpit') {
-      targetFov = 68 + 8 * speedFrac;
+      targetFov = 68 + 8 * speedFrac + 5.0 * nitroBoost;
       minClearance = 0.42;
       this._computeCockpit(safeDt, car, absSpeed, speedFrac);
     } else if (this.mode === 'hood') {
-      targetFov = 66 + 12 * speedFrac;
+      targetFov = 66 + 11 * speedFrac + 5.5 * nitroBoost;
       minClearance = 0.55;
       this._computeHood(safeDt, car, speedFrac);
     } else if (this.mode === 'tv') {

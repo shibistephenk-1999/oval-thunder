@@ -47,6 +47,7 @@ export class InputManager {
       left: false,
       right: false,
       handbrake: false,
+      nitro: false,
       standings: false,
     };
 
@@ -56,6 +57,7 @@ export class InputManager {
       down: false,
       left: false,
       right: false,
+      nitro: false,
     };
 
     // Pending one-shot actions (consumed once per sample() call)
@@ -85,6 +87,7 @@ export class InputManager {
       brake: 0,
       steer: 0,
       handbrake: false,
+      nitro: false,
       standings: false,
       actions: {
         reset: false,
@@ -119,11 +122,13 @@ export class InputManager {
     this._keys.left = false;
     this._keys.right = false;
     this._keys.handbrake = false;
+    this._keys.nitro = false;
     this._keys.standings = false;
     this._touch.up = false;
     this._touch.down = false;
     this._touch.left = false;
     this._touch.right = false;
+    this._touch.nitro = false;
     this._smoothSteer = 0;
     this._smoothThrottle = 0;
     this._smoothBrake = 0;
@@ -177,6 +182,11 @@ export class InputManager {
         this._keys.handbrake = true;
         e.preventDefault();
         break;
+      case 'ShiftLeft':
+      case 'ShiftRight':
+        this._keys.nitro = true;
+        e.preventDefault();
+        break;
       case 'Tab':
         this._keys.standings = true;
         e.preventDefault();
@@ -212,6 +222,10 @@ export class InputManager {
         break;
       case 'Space':
         this._keys.handbrake = false;
+        break;
+      case 'ShiftLeft':
+      case 'ShiftRight':
+        this._keys.nitro = false;
         break;
       case 'Tab':
         this._keys.standings = false;
@@ -274,6 +288,7 @@ export class InputManager {
     bindHold('btn-touch-right', 'right');
     bindHold('btn-touch-throttle', 'up');
     bindHold('btn-touch-brake', 'down');
+    bindHold('btn-touch-nitro', 'nitro');
 
     bindTap('btn-touch-cam', 'camera');
     bindTap('btn-touch-reset', 'reset');
@@ -345,6 +360,7 @@ export class InputManager {
     let brake = this._smoothBrake;
     let steer = this._smoothSteer;
     let handbrake = this._keys.handbrake;
+    let nitro = this._keys.nitro || this._touch.nitro;
     let standings = this._keys.standings;
 
     // 2. Gamepad API polling (overrides analog axes when active)
@@ -389,7 +405,7 @@ export class InputManager {
         if (padThrottle > 0.02) throttle = Math.max(throttle, padThrottle);
         if (padBrake > 0.02) brake = Math.max(brake, padBrake);
         if (btnB || btnLB) handbrake = true;
-        if (btnRB) standings = true;
+        if (btnRB) nitro = true;
       }
     } else {
       this._prevPad.pause = false;
@@ -404,12 +420,14 @@ export class InputManager {
       s.brake = clamp(brake, 0, 1);
       s.steer = clamp(steer, -1, 1);
       s.handbrake = Boolean(handbrake);
+      s.nitro = Boolean(nitro);
       s.standings = Boolean(standings);
     } else {
       s.throttle = 0;
       s.brake = 0;
       s.steer = 0;
       s.handbrake = false;
+      s.nitro = false;
       s.standings = false;
     }
 

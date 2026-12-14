@@ -271,6 +271,8 @@ def validate_car_packet(data: dict) -> Optional[dict]:
         "s": round(s_wrapped, 2),
         "l": _finite_int(data.get("l", 0), -1, 100, 0),
         "dm": round(_finite_float(data.get("dm", 0.0), 0.0, 1.5, 0.0), 2),
+        "ni": 1 if data.get("ni") else 0,
+        "dr": 1 if data.get("dr") else 0,
     }
 
     t_val = data.get("t")
