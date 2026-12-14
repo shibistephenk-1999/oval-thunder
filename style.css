@@ -1850,3 +1850,40 @@ html, body {
   }
   .commentary-text { font-size: 0.78rem; }
 }
+
+
+/* ============================================================================
+   Rocket Launcher Armed HUD Badge & Mobile Fire Button
+   ============================================================================ */
+.hud-rocket-badge {
+  margin-bottom: 8px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(255, 72, 24, 0.92), rgba(220, 38, 38, 0.92));
+  border: 1px solid rgba(255, 210, 120, 0.75);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(255, 69, 0, 0.45);
+  animation: rocketPulse 0.9s ease-in-out infinite alternate;
+}
+.hud-rocket-badge.hidden { display: none; }
+.hud-rocket-badge kbd {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.72rem;
+}
+.pedal-rocket {
+  background: linear-gradient(135deg, rgba(255, 80, 20, 0.92), rgba(220, 38, 38, 0.92)) !important;
+  border-color: rgba(255, 215, 120, 0.85) !important;
+  font-size: 1.45rem !important;
+}
+.pedal-rocket.hidden { display: none !important; }
+@keyframes rocketPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.03); }
+}

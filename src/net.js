@@ -562,6 +562,13 @@ export class Net {
       time: round3(time ?? 0),
     });
   }
+
+  sendRocket(targetId = '') {
+    return this._sendControl({
+      type: 'rocket',
+      targetId: String(targetId || ''),
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------

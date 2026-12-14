@@ -212,6 +212,7 @@ export class CarPhysics {
     this._roll = 0;
     this._shiftTimer = 0;
     this._shiftCooldown = 0;
+    this._slowTimer = 0;
     this._nxSmooth = 0;
     this._nySmooth = 1;
     this._nzSmooth = 0;
@@ -265,6 +266,21 @@ export class CarPhysics {
     this._nySmooth = _norm.y;
     this._nzSmooth = _norm.z;
     this._updateQuaternion();
+  }
+
+  repair() {
+    this.damage = 0;
+    this._slowTimer = 0;
+  }
+
+  applyRocketHit() {
+    this.damage = Math.min(1, this.damage + 0.36);
+    this.vel.x *= 0.62;
+    this.vel.z *= 0.62;
+    this.speed *= 0.62;
+    this.omega += (Math.random() < 0.5 ? -1 : 1) * 0.85;
+    this._slowTimer = Math.max(this._slowTimer, 1.65);
+    this.carHit = Math.max(this.carHit, 18);
   }
 
   freeze(flag) {
@@ -539,7 +555,9 @@ export class CarPhysics {
     }
 
     // 9. Longitudinal drive, engine brake, service brake & handbrake
-    const effThrottle = inThrottle * (this._shiftTimer > 0 ? 0.25 : 1.0);
+    if (this._slowTimer > 0) this._slowTimer = Math.max(0, this._slowTimer - dt);
+    const rocketSlowMult = this._slowTimer > 0 ? 0.48 : 1.0;
+    const effThrottle = inThrottle * (this._shiftTimer > 0 ? 0.25 : 1.0) * rocketSlowMult;
     const torque = engineTorque(this.rpm) * effThrottle * dmgPower;
     const fDrive = (torque * p.gears[this.gear - 1] * p.finalDrive * p.drivetrainEff) / p.rWheel;
     const fEngBrake =

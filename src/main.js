@@ -13,6 +13,7 @@ import { CameraController } from './camera.js';
 import { createInput } from './input.js';
 import { HudManager, formatLapTime, formatGap } from './hud.js';
 import { RaceCommentary } from './commentary.js';
+import { PickupManager } from './pickups.js';
 
 // ============================================================================
 // Constants & Presets
@@ -367,6 +368,7 @@ let cameraCtrl = null;
 let input = null;
 let hud = null;
 let commentary = null;
+let pickups = null;
 
 // Quality & Adaptive FPS state
 let activeQualityName = 'medium';
@@ -511,6 +513,8 @@ const dom = {
   setMuted: document.getElementById('set-muted'),
   setFps: document.getElementById('set-fps'),
   setCommentary: document.getElementById('set-commentary'),
+  hudRocketBadge: document.getElementById('hud-rocket-badge'),
+  btnTouchRocket: document.getElementById('btn-touch-rocket'),
 
   profileName: document.getElementById('profile-name'),
   profileNumber: document.getElementById('profile-number'),
@@ -854,6 +858,8 @@ function createCarEntity({ id, name, number, color, accent, sponsor, gridIndex, 
     topSpeed: 0,
     finished: false,
     finishTime: null,
+    hasRocket: false,
+    aiFireTimer: 0,
     position: gridIndex + 1,
     gapAhead: 0,
     gapBehind: 0,
@@ -1043,6 +1049,9 @@ function beginCountdown(startAtMs, isServerClock) {
 
   race.standings = race.cars.slice();
   updateStandingsAndGaps();
+  if (pickups) pickups.reset();
+  if (dom.hudRocketBadge) dom.hudRocketBadge.classList.add('hidden');
+  if (dom.btnTouchRocket) dom.btnTouchRocket.classList.add('hidden');
 
   cameraCtrl.setMode(prefs.camera || 'chase', true);
   cameraCtrl.snapToCar(race.localCar);
@@ -1855,14 +1864,32 @@ function animate(nowMs) {
       isMultiplayer: race.isMultiplayer,
       rtt: net ? (net.rtt || 0) : 0,
     });
-    if (commentary) {
-      commentary.update(frameDt, {
-        phase: race.phase,
-        standings: race.standings,
-        localCar: race.localCar,
-        raceElapsed: race.raceElapsed,
-      });
+  if (commentary) {
+    commentary.update(frameDt, {
+      phase: race.phase,
+      standings: race.standings,
+      localCar: race.localCar,
+      raceElapsed: race.raceElapsed,
+    });
+  }
+  if (pickups && race.phase === 'racing') {
+    pickups.update(frameDt, race.elapsedTime, race.cars, pickupCallbacks);
+    // AI cars carrying a rocket opportunistically fire at a rival ahead after 1.5–3s
+    for (let i = 0; i < race.cars.length; i++) {
+      const c = race.cars[i];
+      if (!c.isAI || !c.physics || !c.hasRocket || c.finished) continue;
+      c.aiFireTimer -= frameDt;
+      if (c.aiFireTimer <= 0) {
+        const tgt = pickups.findTargetAhead(c, race.cars);
+        if (tgt) {
+          c.hasRocket = false;
+          pickups.spawnRocket(c, tgt);
+        } else {
+          c.aiFireTimer = 1.2;
+        }
+      }
     }
+  }
   } else {
     // Menu / Lobby atmospheric orbit camera
     cameraCtrl.update(frameDt, showcaseCar);
@@ -1999,7 +2026,81 @@ function bindNetEvents(client) {
       race.standings = race.cars.slice();
     }
   });
+
+  client.on('rocket', (data) => {
+    if (!data || !pickups || race.phase !== 'racing') return;
+    const shooter = race.cars.find((c) => c.id === data.fromId);
+    const target = race.cars.find((c) => c.id === data.targetId) || (shooter ? pickups.findTargetAhead(shooter, race.cars) : null);
+    if (shooter) {
+      pickups.spawnRocket(shooter, target);
+      if (target && target.isLocal) {
+        hud.showAlert('INCOMING ROCKET!!', true, 1.8);
+      }
+    }
+  });
 }
+
+function setRocketHudVisible(on) {
+  if (dom.hudRocketBadge) dom.hudRocketBadge.classList.toggle('hidden', !on);
+  if (dom.btnTouchRocket) dom.btnTouchRocket.classList.toggle('hidden', !on);
+}
+
+function fireLocalRocket() {
+  if (race.phase !== 'racing' || race.paused || !race.localCar || !race.localCar.hasRocket || !pickups) return;
+  const shooter = race.localCar;
+  const target = pickups.findTargetAhead(shooter, race.cars);
+  shooter.hasRocket = false;
+  setRocketHudVisible(false);
+  pickups.spawnRocket(shooter, target);
+  try { GameAudio.rocketLaunch(); } catch (_) { /* ignore */ }
+  hud.showAlert(target ? `🚀 ROCKET LOCKED ON ${target.name.toUpperCase()}!` : '🚀 ROCKET LAUNCHED!', true, 1.8);
+  if (race.isMultiplayer && net && net.connected) {
+    try { net.sendRocket(target ? target.id : ''); } catch (_) { /* ignore */ }
+  }
+}
+
+const pickupCallbacks = {
+  onPickup(car, kind) {
+    if (kind === 'rocket') {
+      car.hasRocket = true;
+      if (car.isAI) car.aiFireTimer = 1.6 + Math.random() * 2.2;
+      if (car.isLocal) {
+        setRocketHudVisible(true);
+        try { GameAudio.countdownBeep(false); } catch (_) { /* ignore */ }
+        hud.showAlert('🚀 HOMING ROCKET READY — PRESS F OR CLICK!', true, 2.2);
+      }
+    } else if (kind === 'repair') {
+      if (car.physics && typeof car.physics.repair === 'function') {
+        car.physics.repair();
+      }
+      car.visual.damage = 0;
+      if (car.isLocal) {
+        try { GameAudio.repair(); } catch (_) { /* ignore */ }
+        hud.showAlert('🔧 CHASSIS REPAIRED — 100% FRESH!', true, 2.2);
+      }
+      if (commentary) commentary.onRepair(car);
+    }
+  },
+  onRocketImpact(shooter, victim) {
+    if (!victim) return;
+    if (victim.physics && typeof victim.physics.applyRocketHit === 'function') {
+      victim.physics.applyRocketHit();
+      victim.visual.damage = victim.physics.damage;
+    } else {
+      victim.visual.damage = Math.min(1, (victim.visual.damage || 0) + 0.36);
+    }
+    victim.visual.sparks = 1.0;
+    if (victim.isLocal) {
+      cameraCtrl.triggerShake(1.0);
+      try { GameAudio.rocketHit(); } catch (_) { /* ignore */ }
+      hud.showAlert(`💥 HIT BY ${shooter ? shooter.name.toUpperCase() : 'ROCKET'} — GRAB A GREEN REPAIR PAD!`, true, 2.6);
+    } else if (shooter && shooter.isLocal) {
+      try { GameAudio.rocketHit(); } catch (_) { /* ignore */ }
+      hud.showAlert(`💥 DIRECT HIT ON ${victim.name.toUpperCase()}!`, true, 2.0);
+    }
+    if (commentary) commentary.onRocketHit(shooter, victim);
+  },
+};
 
 function renderLobbyUI() {
   const isHost = Boolean(net && net.isHost);
@@ -2345,6 +2446,27 @@ function bindUI() {
   });
   dom.btnResultsMenu.addEventListener('click', () => exitToMenu(true));
 
+  // Fire Homing Rocket via F key, Left Click on race canvas, or Mobile button!
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyF' && !e.repeat && race.phase === 'racing' && !race.paused) {
+      fireLocalRocket();
+    }
+  });
+  if (dom.canvas) {
+    dom.canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && race.phase === 'racing' && !race.paused) {
+        fireLocalRocket();
+      }
+    });
+  }
+  if (dom.btnTouchRocket) {
+    dom.btnTouchRocket.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fireLocalRocket();
+    });
+  }
+
   // Pause automatically when browser tab is hidden
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -2392,6 +2514,9 @@ async function boot() {
   commentary.setEnabled(prefs.commentary !== false);
   commentary.setMuted(prefs.muted);
   commentary.setVolume(prefs.volume / 100);
+  commentary.setDuckHandler((ducked) => {
+    try { GameAudio.setDuck(ducked); } catch (_) { /* ignore */ }
+  });
   populateLiveries();
   syncProfileUI();
   syncSettingsUI();
@@ -2431,6 +2556,7 @@ async function boot() {
   setLoading(78, 'Constructing 2-mile banked superspeedway...');
   activeQualityName = initQuality.name;
   world = new World(scene, renderer, initQuality);
+  pickups = new PickupManager(scene);
 
   setLoading(94, 'Rolling stock car onto pole position...');
   buildShowcaseCar();

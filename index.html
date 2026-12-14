@@ -234,6 +234,7 @@
       <footer class="controls-bar glass-panel">
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> Drive</span>
         <span><kbd>Space</kbd> Handbrake</span>
+        <span><kbd>F</kbd> / <kbd>Click</kbd> Fire Rocket</span>
         <span><kbd>C</kbd> Camera</span>
         <span><kbd>R</kbd> Track Reset</span>
         <span><kbd>Tab</kbd> Standings</span>
@@ -392,8 +393,11 @@
       </div>
     </div>
 
-    <!-- BOTTOM-RIGHT SPEEDOMETER & SHIFT LIGHTS -->
+    <!-- BOTTOM-RIGHT SPEEDOMETER, ROCKET BADGE & SHIFT LIGHTS -->
     <div class="hud-bottom-right">
+      <div id="hud-rocket-badge" class="hud-rocket-badge hidden">
+        🚀 ROCKET ARMED — <kbd>F</kbd> / <kbd>CLICK</kbd> TO FIRE
+      </div>
       <div class="hud-card speedo-card">
         <div id="hud-shift-lights" class="shift-lights" aria-hidden="true">
           <span class="led g"></span><span class="led g"></span><span class="led g"></span><span class="led g"></span>
@@ -467,6 +471,7 @@
         <button type="button" id="btn-touch-right" class="touch-pad" aria-label="Steer Right">&#9654;</button>
       </div>
       <div class="touch-pedal-group">
+        <button type="button" id="btn-touch-rocket" class="touch-pad pedal-rocket hidden" aria-label="Fire Rocket">🚀</button>
         <button type="button" id="btn-touch-brake" class="touch-pad pedal-brake" aria-label="Brake">BRK</button>
         <button type="button" id="btn-touch-throttle" class="touch-pad pedal-gas" aria-label="Throttle">GAS</button>
       </div>

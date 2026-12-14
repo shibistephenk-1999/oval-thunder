@@ -92,6 +92,7 @@ ALLOWED_FILES: Dict[str, str] = {
     "/src/ai.js": "src/ai.js",
     "/src/audio.js": "src/audio.js",
     "/src/commentary.js": "src/commentary.js",
+    "/src/pickups.js": "src/pickups.js",
     "/src/net.js": "src/net.js",
     "/src/track.js": "src/track.js",
     "/src/vendor/three.module.js": "src/vendor/three.module.js",
@@ -1016,6 +1017,18 @@ async def handle_ws_message(client: Client, msg: dict):
             return
         fin_time = _finite_float(msg.get("time", 0.0), 0.0, 86400.0, 0.0)
         await room.record_finish(client, fin_time)
+        return
+
+    if mtype == "rocket":
+        room = client.room
+        if not room or room.state != "racing":
+            return
+        raw_tid = msg.get("targetId", "")
+        target_id = CTRL_CHARS_RE.sub("", raw_tid).strip()[:32] if isinstance(raw_tid, str) else ""
+        await room.broadcast(
+            {"type": "rocket", "fromId": client.id, "targetId": target_id},
+            exclude_id=client.id,
+        )
         return
 
 

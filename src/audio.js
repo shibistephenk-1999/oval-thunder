@@ -24,6 +24,7 @@ let driveCurve = null;
 
 let muted = false;
 let volume = 0.8;
+let duckFactor = 1.0;
 let initialized = false;
 let unlockBound = false;
 
@@ -296,8 +297,9 @@ function triggerSubtleCrowdWhistle() {
 
 function applyMasterGain() {
   if (!ctx || !masterGain) return;
-  const target = muted ? 0 : clamp(volume, 0, 1);
-  masterGain.gain.setTargetAtTime(target, ctx.currentTime, 0.025);
+  // Balanced headroom (0.54) + smooth broadcast ducking so live commentary is always crystal clear!
+  const target = muted ? 0 : clamp(volume, 0, 1) * 0.54 * duckFactor;
+  masterGain.gain.setTargetAtTime(target, ctx.currentTime, 0.06);
 }
 
 function tryResume() {
@@ -413,7 +415,7 @@ export const GameAudio = {
     compressor.release.value = 0.14;
 
     masterGain = ctx.createGain();
-    masterGain.gain.value = muted ? 0 : clamp(volume, 0, 1);
+    masterGain.gain.value = muted ? 0 : clamp(volume, 0, 1) * 0.54 * duckFactor;
 
     compressor.connect(masterGain).connect(ctx.destination);
 
@@ -452,6 +454,11 @@ export const GameAudio = {
 
   setVolume(v) {
     volume = clamp(Number.isFinite(v) ? v : 0.8, 0, 1);
+    applyMasterGain();
+  },
+
+  setDuck(ducked) {
+    duckFactor = ducked ? 0.24 : 1.0;
     applyMasterGain();
   },
 
@@ -733,5 +740,82 @@ export const GameAudio = {
       osc2.start(t);
       osc2.stop(t + dur + 0.02);
     }
+  },
+
+  rocketLaunch() {
+    if (!ctx || !compressor || !whiteNoiseBuf) return;
+    tryResume();
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(190, t);
+    osc.frequency.exponentialRampToValueAtTime(620, t + 0.28);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    osc.connect(g).connect(compressor);
+    osc.start(t);
+    osc.stop(t + 0.34);
+
+    const whoosh = ctx.createBufferSource();
+    whoosh.buffer = whiteNoiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(900, t);
+    bp.frequency.exponentialRampToValueAtTime(2400, t + 0.32);
+    const wg = ctx.createGain();
+    wg.gain.setValueAtTime(0.18, t);
+    wg.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    whoosh.connect(bp).connect(wg).connect(compressor);
+    whoosh.start(t);
+    whoosh.stop(t + 0.36);
+  },
+
+  rocketHit() {
+    if (!ctx || !compressor || !whiteNoiseBuf) return;
+    tryResume();
+    const t = ctx.currentTime;
+    const boom = ctx.createOscillator();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(135, t);
+    boom.frequency.exponentialRampToValueAtTime(28, t + 0.42);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.45, t);
+    bg.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
+    boom.connect(bg).connect(compressor);
+    boom.start(t);
+    boom.stop(t + 0.48);
+
+    const blast = ctx.createBufferSource();
+    blast.buffer = whiteNoiseBuf;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1400, t);
+    lp.frequency.exponentialRampToValueAtTime(180, t + 0.42);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.32, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+    blast.connect(lp).connect(ng).connect(compressor);
+    blast.start(t);
+    blast.stop(t + 0.48);
+  },
+
+  repair() {
+    if (!ctx || !compressor) return;
+    tryResume();
+    const t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t + idx * 0.055);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t + idx * 0.055);
+      g.gain.linearRampToValueAtTime(0.18, t + idx * 0.055 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.055 + 0.22);
+      osc.connect(g).connect(compressor);
+      osc.start(t + idx * 0.055);
+      osc.stop(t + idx * 0.055 + 0.24);
+    });
   },
 };

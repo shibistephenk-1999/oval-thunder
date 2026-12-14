@@ -107,6 +107,15 @@ const LINES = {
     'CHECKERED FLAG! {winner} takes the win! {local} brings it home in P{pos}—hey, at least the car still has most of its wheels!',
     'AND {winner} TAKES THE CHECKERED FLAG! {local} finishes P{pos}—time to blame the tires and demand a rematch!',
   ],
+  rocketHit: [
+    'KABOOM! {shooter} just launched a homing rocket straight into {victim} rear bumper! {victim} is limping down the track!',
+    'OH NO! {shooter} blasts {victim} with a rocket! Somebody call the pit crew—{victim} is losing speed fast!',
+    'DIRECT HIT! {shooter} sends a special delivery to {victim}—that definitely was NOT in the rulebook!',
+  ],
+  repair: [
+    '{driver} scoops up a repair kit—good as brand new! Fresh paint, zero dents!',
+    'PIT CREW MAGIC ON THE FLY! {driver} hits the repair pad and the number {num} is 100 percent fresh again!',
+  ],
 };
 
 export class RaceCommentary {
@@ -133,8 +142,14 @@ export class RaceCommentary {
     this._boxEl = document.getElementById('hud-commentary');
     this._textEl = document.getElementById('hud-commentary-text');
     this._hideTimer = 0;
+    this._duckCb = null;
+    this._unduckTimer = 0;
 
     this._initVoices();
+  }
+
+  setDuckHandler(fn) {
+    this._duckCb = typeof fn === 'function' ? fn : null;
   }
 
   _initVoices() {
@@ -200,6 +215,8 @@ export class RaceCommentary {
   }
 
   _cancelSpeech() {
+    clearTimeout(this._unduckTimer);
+    if (this._duckCb) this._duckCb(false);
     try {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -235,19 +252,32 @@ export class RaceCommentary {
       this._hideTimer = Math.min(7.5, Math.max(3.8, text.length * 0.055));
     }
 
-    // Speak aloud using lively broadcast voice if unmuted
+    // Speak aloud at full clarity while ducking V8 engine audio underneath!
     if (!this.muted && this.volume > 0.02 && typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
+        clearTimeout(this._unduckTimer);
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'en-US';
         if (this._voice) u.voice = this._voice;
-        u.rate = priority >= 3 ? 1.17 : 1.12;
-        u.pitch = priority >= 3 ? 1.10 : 1.04;
-        u.volume = Math.min(1, Math.max(0.15, this.volume));
+        u.rate = priority >= 3 ? 1.15 : 1.10;
+        u.pitch = priority >= 3 ? 1.08 : 1.04;
+        u.volume = 1.0;
+        const releaseDuck = () => {
+          clearTimeout(this._unduckTimer);
+          if (this._duckCb) this._duckCb(false);
+        };
+        u.onstart = () => {
+          if (this._duckCb) this._duckCb(true);
+        };
+        u.onend = releaseDuck;
+        u.onerror = releaseDuck;
+        if (this._duckCb) this._duckCb(true);
+        // Failsafe unduck in case browser speechSynthesis misses onend
+        this._unduckTimer = setTimeout(releaseDuck, Math.min(8500, Math.max(3200, text.length * 75)));
         window.speechSynthesis.speak(u);
       } catch (_) {
-        // ignore speech synthesis restrictions
+        if (this._duckCb) this._duckCb(false);
       }
     }
     return true;
@@ -327,6 +357,24 @@ export class RaceCommentary {
       local: cleanName(localCar ? localCar.name : winner.name),
       pos: localCar ? localCar.position : 1,
     }), 4, 0);
+  }
+
+  onRocketHit(shooter, victim) {
+    if (!victim) return;
+    const tpl = pick(LINES.rocketHit, this._recent);
+    this.say(fmt(tpl, {
+      shooter: cleanName(shooter ? shooter.name : 'Someone'),
+      victim: cleanName(victim.name),
+    }), 3, 2800);
+  }
+
+  onRepair(car) {
+    if (!car || car.isAI) return;
+    const tpl = pick(LINES.repair, this._recent);
+    this.say(fmt(tpl, {
+      driver: cleanName(car.name),
+      num: car.number || 24,
+    }), 2, 3200);
   }
 
   update(dt, ctx) {
