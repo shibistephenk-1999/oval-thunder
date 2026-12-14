@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e17">
+  <title>Oval Thunder — Superspeedway Stock-Car Racing</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Oval Thunder 3D Racing Viewport"></canvas>
+
+  <!-- LOADING SCREEN -->
+  <div id="screen-loading" class="overlay-screen active" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="brand-lockup">
+        <div class="brand-stripe"></div>
+        <div class="brand-text">
+          <span class="brand-kicker">SUPERSPEEDWAY SERIES</span>
+          <h1 class="brand-title">OVAL <span>THUNDER</span></h1>
+        </div>
+      </div>
+      <div class="loading-bar-track">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+      <p id="loading-status" class="loading-status">Initializing speedway...</p>
+    </div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div id="screen-menu" class="overlay-screen" aria-label="Main Menu">
+    <div class="menu-shell">
+      <header class="menu-header">
+        <div class="brand-lockup">
+          <div class="brand-stripe"></div>
+          <div class="brand-text">
+            <span class="brand-kicker">2-MILE BANKED SUPERSPEEDWAY</span>
+            <h1 class="brand-title">OVAL <span>THUNDER</span></h1>
+          </div>
+        </div>
+        <div class="broadcast-pill">
+          <span class="live-dot"></span>
+          <span>LIVE TRACK FEED</span>
+        </div>
+      </header>
+
+      <div id="menu-toast" class="toast-banner hidden" role="alert"></div>
+
+      <div class="menu-grid">
+        <!-- LEFT COLUMN: NAVIGATION + MODE PANELS -->
+        <section class="glass-panel menu-main-panel">
+          <nav class="menu-tabs" role="tablist">
+            <button type="button" class="menu-tab active" data-tab="quick" role="tab" aria-selected="true">Quick Race</button>
+            <button type="button" class="menu-tab" data-tab="create" role="tab" aria-selected="false">Create Room</button>
+            <button type="button" class="menu-tab" data-tab="join" role="tab" aria-selected="false">Join Room</button>
+            <button type="button" class="menu-tab" data-tab="settings" role="tab" aria-selected="false">Settings</button>
+          </nav>
+
+          <!-- QUICK RACE TAB -->
+          <div id="tab-quick" class="tab-panel active">
+            <div class="panel-heading">
+              <h2>Solo Superspeedway Race</h2>
+              <p>Jump straight onto the 24° banked oval against full-pack stock-car AI. Works 100% offline.</p>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Race Length</span>
+                <select id="quick-laps">
+                  <option value="3">3 Laps (Sprint)</option>
+                  <option value="5" selected>5 Laps (Standard)</option>
+                  <option value="10">10 Laps (Feature)</option>
+                  <option value="20">20 Laps (Endurance)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>AI Difficulty</span>
+                <select id="quick-difficulty">
+                  <option value="rookie">Rookie</option>
+                  <option value="pro" selected>Pro</option>
+                  <option value="champion">Champion</option>
+                </select>
+              </label>
+              <label class="field field-full">
+                <span>AI Competitors: <strong id="quick-ai-val">11</strong> <small>(Total field up to 12 cars)</small></span>
+                <input id="quick-ai" type="range" min="0" max="11" step="1" value="11">
+              </label>
+            </div>
+            <div class="panel-actions">
+              <button type="button" id="btn-start-quick" class="btn btn-primary btn-lg">
+                <span>START QUICK RACE</span>
+                <span class="btn-chevron">&#9654;</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- CREATE ROOM TAB -->
+          <div id="tab-create" class="tab-panel">
+            <div class="panel-heading">
+              <h2>Host Private Multiplayer Room</h2>
+              <p>Create a 4-letter invite room for up to 5 human drivers plus AI field fill.</p>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Race Length</span>
+                <select id="create-laps">
+                  <option value="3">3 Laps</option>
+                  <option value="5" selected>5 Laps</option>
+                  <option value="10">10 Laps</option>
+                  <option value="20">20 Laps</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Room Password <small>(Optional)</small></span>
+                <input id="create-password" type="password" maxlength="24" placeholder="Leave blank for open invite" autocomplete="off">
+              </label>
+              <label class="field field-full">
+                <span>AI Fill Cars: <strong id="create-ai-val">7</strong> <small>(Max 12 total cars)</small></span>
+                <input id="create-ai" type="range" min="0" max="11" step="1" value="7">
+              </label>
+            </div>
+            <div class="panel-actions">
+              <button type="button" id="btn-create-room" class="btn btn-primary btn-lg">CREATE PRIVATE ROOM</button>
+              <span id="net-status-create" class="net-status">Ready to connect</span>
+            </div>
+          </div>
+
+          <!-- JOIN ROOM TAB -->
+          <div id="tab-join" class="tab-panel">
+            <div class="panel-heading">
+              <h2>Join Multiplayer Room</h2>
+              <p>Enter the 4-character room code shared by your host or open an invite link.</p>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Room Code</span>
+                <input id="join-code" class="input-code" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="field">
+                <span>Room Password <small>(If required)</small></span>
+                <input id="join-password" type="password" maxlength="24" placeholder="Optional password" autocomplete="off">
+              </label>
+            </div>
+            <div class="panel-actions">
+              <button type="button" id="btn-join-room" class="btn btn-primary btn-lg">JOIN ROOM</button>
+              <span id="net-status-join" class="net-status">Ready to connect</span>
+            </div>
+          </div>
+
+          <!-- SETTINGS TAB -->
+          <div id="tab-settings" class="tab-panel">
+            <div class="panel-heading">
+              <h2>Graphics, Audio &amp; Telemetry</h2>
+              <p>Tune visual fidelity, camera preference, and speed readout units.</p>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Graphics Quality</span>
+                <select id="set-quality">
+                  <option value="auto" selected>Auto (Adaptive FPS)</option>
+                  <option value="low">Low (Max Performance)</option>
+                  <option value="medium">Medium (Balanced)</option>
+                  <option value="high">High (Full Shadows &amp; Crowd)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Speed Units</span>
+                <select id="set-units">
+                  <option value="MPH" selected>MPH (Miles / Hour)</option>
+                  <option value="KMH">KMH (Kilometers / Hour)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Default Camera</span>
+                <select id="set-camera">
+                  <option value="chase" selected>Chase Cam</option>
+                  <option value="cockpit">Cockpit (First Person)</option>
+                  <option value="hood">Hood Cam</option>
+                  <option value="tv">TV Broadcast</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Master Volume: <strong id="set-volume-val">75%</strong></span>
+                <input id="set-volume" type="range" min="0" max="100" step="1" value="75">
+              </label>
+              <label class="toggle-field">
+                <input id="set-muted" type="checkbox">
+                <span>Mute Audio</span>
+              </label>
+              <label class="toggle-field">
+                <input id="set-fps" type="checkbox" checked>
+                <span>Show FPS Counter</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: DRIVER PROFILE & LIVERY -->
+        <aside class="glass-panel profile-panel">
+          <div class="profile-header">
+            <h3>DRIVER PROFILE</h3>
+            <div id="profile-preview-badge" class="car-number-badge">
+              <span id="profile-preview-num">24</span>
+            </div>
+          </div>
+          <div class="profile-sponsor-line">
+            <span class="label-dim">TEAM SPONSOR</span>
+            <strong id="profile-preview-sponsor">Voltline Energy</strong>
+          </div>
+          <div class="form-grid compact">
+            <label class="field field-full">
+              <span>Driver Name</span>
+              <input id="profile-name" type="text" maxlength="16" value="Driver 1" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Car # (1–99)</span>
+              <input id="profile-number" type="number" min="1" max="99" value="24">
+            </label>
+            <label class="field">
+              <span>Primary Paint</span>
+              <input id="profile-color" type="color" value="#e51937">
+            </label>
+          </div>
+          <div class="livery-section">
+            <span class="label-dim">STOCK CAR LIVERIES</span>
+            <div id="profile-livery-grid" class="livery-grid" role="listbox" aria-label="Car Liveries"></div>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="controls-bar glass-panel">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> Drive</span>
+        <span><kbd>Space</kbd> Handbrake</span>
+        <span><kbd>C</kbd> Camera</span>
+        <span><kbd>R</kbd> Track Reset</span>
+        <span><kbd>Tab</kbd> Standings</span>
+        <span><kbd>M</kbd> Mute</span>
+        <span><kbd>Esc</kbd> Pause</span>
+        <span>Gamepad &amp; Touch Ready</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MULTIPLAYER LOBBY SCREEN -->
+  <div id="screen-lobby" class="overlay-screen" aria-label="Multiplayer Lobby">
+    <div class="lobby-shell glass-panel">
+      <div class="lobby-top">
+        <div>
+          <span class="brand-kicker">PRIVATE PADDOCK</span>
+          <h2 class="lobby-heading">RACE LOBBY</h2>
+        </div>
+        <div class="lobby-code-box">
+          <span class="label-dim">ROOM CODE</span>
+          <div class="lobby-code-row">
+            <span id="lobby-code" class="lobby-code">----</span>
+            <button type="button" id="btn-copy-invite" class="btn btn-secondary btn-sm">Copy Invite Link</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="lobby-toast" class="toast-banner hidden" role="alert"></div>
+
+      <div class="lobby-body">
+        <div class="lobby-players-col">
+          <div class="col-head">
+            <h3>DRIVERS ON GRID</h3>
+            <span id="lobby-player-count" class="badge-pill">1 / 5 HUMANS</span>
+          </div>
+          <div id="lobby-players" class="lobby-players-list"></div>
+        </div>
+
+        <div class="lobby-config-col">
+          <h3>RACE CONTROL</h3>
+          <div id="lobby-host-controls" class="host-controls">
+            <label class="field">
+              <span>Laps</span>
+              <select id="lobby-laps">
+                <option value="3">3 Laps</option>
+                <option value="5" selected>5 Laps</option>
+                <option value="10">10 Laps</option>
+                <option value="20">20 Laps</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>AI Fill Cars: <strong id="lobby-ai-val">7</strong></span>
+              <input id="lobby-ai" type="range" min="0" max="11" step="1" value="7">
+            </label>
+          </div>
+          <div id="lobby-summary" class="lobby-summary hidden"></div>
+          <div class="lobby-actions">
+            <button type="button" id="btn-lobby-ready" class="btn btn-secondary">MARK READY</button>
+            <button type="button" id="btn-lobby-start" class="btn btn-primary hidden">START RACE</button>
+            <button type="button" id="btn-lobby-leave" class="btn btn-ghost">Leave Room</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hud-layer hidden" aria-label="Race Telemetry HUD">
+    <!-- TOP-LEFT MINI LEADERBOARD -->
+    <aside id="hud-leaderboard" class="hud-card hud-leaderboard">
+      <div class="lb-head">
+        <span class="lb-brand">OVAL THUNDER</span>
+        <span class="lb-live">LIVE</span>
+      </div>
+      <div id="hud-lb-rows" class="lb-rows"></div>
+    </aside>
+
+    <!-- TOP-CENTER RACE TICKER -->
+    <div class="hud-top-center">
+      <div class="hud-card ticker-strip">
+        <div class="ticker-cell accent-cell">
+          <span class="ticker-label">POS</span>
+          <div class="ticker-big"><span id="hud-pos">1</span><small>/<span id="hud-total-cars">12</span></small></div>
+        </div>
+        <div class="ticker-cell">
+          <span class="ticker-label">LAP</span>
+          <div class="ticker-big"><span id="hud-lap">1</span><small>/<span id="hud-total-laps">5</span></small></div>
+        </div>
+        <div class="ticker-cell timing-cell">
+          <div class="time-row"><span>CUR</span><strong id="hud-lap-current">0:00.000</strong></div>
+          <div class="time-row"><span>LAST</span><strong id="hud-lap-last">--:--.---</strong></div>
+          <div class="time-row best"><span>BEST</span><strong id="hud-lap-best">--:--.---</strong></div>
+        </div>
+        <div class="ticker-cell gap-cell">
+          <div class="time-row"><span>AHEAD</span><strong id="hud-gap-ahead">--</strong></div>
+          <div class="time-row"><span>BEHIND</span><strong id="hud-gap-behind">--</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP-RIGHT MINIMAP & SYSTEM METRICS -->
+    <div class="hud-top-right">
+      <div class="hud-card minimap-card">
+        <canvas id="hud-minimap" width="196" height="128"></canvas>
+      </div>
+      <div class="hud-meta-row">
+        <span id="hud-cam-mode" class="meta-chip">CHASE</span>
+        <span id="hud-fps-wrap" class="meta-chip"><strong id="hud-fps">60</strong> FPS</span>
+        <span id="hud-rtt-wrap" class="meta-chip hidden"><strong id="hud-rtt">0</strong> ms</span>
+        <span id="hud-mute-badge" class="meta-chip chip-warn hidden">MUTED</span>
+      </div>
+    </div>
+
+    <!-- START LIGHTS GANTRY -->
+    <div id="hud-start-lights" class="start-lights hidden" aria-live="assertive">
+      <div class="lights-frame">
+        <div class="light-pod"><span></span><span></span></div>
+        <div class="light-pod"><span></span><span></span></div>
+        <div class="light-pod"><span></span><span></span></div>
+        <div class="light-pod"><span></span><span></span></div>
+        <div class="light-pod"><span></span><span></span></div>
+      </div>
+    </div>
+
+    <!-- FLAG BANNER -->
+    <div id="hud-flag-banner" class="flag-banner hidden" aria-live="polite">
+      <div class="flag-accent"></div>
+      <div class="flag-copy">
+        <div id="hud-flag-title" class="flag-title">GREEN FLAG</div>
+        <div id="hud-flag-sub" class="flag-sub">BOOGITY — RACE UNDERWAY</div>
+      </div>
+    </div>
+
+    <!-- ALERT PILL (WRONG WAY / RESET COOLDOWN) -->
+    <div id="hud-alert-pill" class="hud-alert-pill hidden"></div>
+
+    <!-- BOTTOM-LEFT DRAFT & DAMAGE -->
+    <div class="hud-bottom-left">
+      <div id="hud-draft-box" class="hud-card status-meter">
+        <div class="meter-head">
+          <span>SLIPSTREAM DRAFT</span>
+          <strong id="hud-draft-val">0%</strong>
+        </div>
+        <div class="meter-track">
+          <div id="hud-draft-fill" class="meter-fill draft-fill"></div>
+        </div>
+      </div>
+      <div class="hud-card status-meter">
+        <div class="meter-head">
+          <span class="damage-label"><i id="hud-damage-icon" class="damage-dot"></i>CHASSIS DAMAGE</span>
+          <strong id="hud-damage-pct">0%</strong>
+        </div>
+        <div class="meter-track">
+          <div id="hud-damage-fill" class="meter-fill damage-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM-RIGHT SPEEDOMETER & SHIFT LIGHTS -->
+    <div class="hud-bottom-right">
+      <div class="hud-card speedo-card">
+        <div id="hud-shift-lights" class="shift-lights" aria-hidden="true">
+          <span class="led g"></span><span class="led g"></span><span class="led g"></span><span class="led g"></span>
+          <span class="led y"></span><span class="led y"></span><span class="led y"></span>
+          <span class="led r"></span><span class="led r"></span><span class="led r"></span>
+        </div>
+        <div class="speedo-main">
+          <svg class="speedo-svg" viewBox="0 0 180 120" aria-hidden="true">
+            <path class="arc-bg" d="M 22 104 A 72 72 0 1 1 158 104" />
+            <path id="hud-speed-arc" class="arc-fg" d="M 22 104 A 72 72 0 1 1 158 104" />
+          </svg>
+          <div class="speedo-readout">
+            <div id="hud-speed" class="speed-num">0</div>
+            <div class="speed-sub">
+              <span id="hud-unit">MPH</span>
+              <span class="gear-pill">G<strong id="hud-gear">1</strong></span>
+            </div>
+          </div>
+        </div>
+        <div class="rpm-bar-track">
+          <div id="hud-rpm-fill" class="rpm-bar-fill"></div>
+        </div>
+        <div class="pedal-bars">
+          <div class="pedal-track">
+            <span class="pedal-tag">BRK</span>
+            <div class="pedal-rail"><div id="hud-brake-fill" class="pedal-fill brk"></div></div>
+          </div>
+          <div class="pedal-track">
+            <span class="pedal-tag">THR</span>
+            <div class="pedal-rail"><div id="hud-throttle-fill" class="pedal-fill thr"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB FULL STANDINGS OVERLAY -->
+    <div id="hud-standings-overlay" class="standings-overlay hidden">
+      <div class="glass-panel standings-card">
+        <h3>RUNNING ORDER</h3>
+        <table class="race-table">
+          <thead>
+            <tr>
+              <th>POS</th>
+              <th>#</th>
+              <th>DRIVER</th>
+              <th>LAP</th>
+              <th>BEST LAP</th>
+              <th>GAP</th>
+            </tr>
+          </thead>
+          <tbody id="hud-standings-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MOBILE TOUCH CONTROLS -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-top-actions">
+        <button type="button" id="btn-touch-cam" class="touch-mini">CAM</button>
+        <button type="button" id="btn-touch-reset" class="touch-mini">RST</button>
+        <button type="button" id="btn-touch-pause" class="touch-mini">II</button>
+      </div>
+      <div class="touch-steer-group">
+        <button type="button" id="btn-touch-left" class="touch-pad" aria-label="Steer Left">&#9664;</button>
+        <button type="button" id="btn-touch-right" class="touch-pad" aria-label="Steer Right">&#9654;</button>
+      </div>
+      <div class="touch-pedal-group">
+        <button type="button" id="btn-touch-brake" class="touch-pad pedal-brake" aria-label="Brake">BRK</button>
+        <button type="button" id="btn-touch-throttle" class="touch-pad pedal-gas" aria-label="Throttle">GAS</button>
+      </div>
+    </div>
+
+    <!-- MOBILE PORTRAIT HINT -->
+    <div id="landscape-hint" class="landscape-hint hidden">
+      <div class="glass-panel landscape-box">
+        <div class="rotate-icon">&#10227;</div>
+        <h3>ROTATE FOR WIDE TRACK VIEW</h3>
+        <p>Oval Thunder plays best in landscape orientation.</p>
+        <button type="button" id="btn-dismiss-landscape" class="btn btn-secondary btn-sm">Continue Anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MENU -->
+  <div id="screen-pause" class="overlay-screen" aria-label="Pause Menu">
+    <div class="glass-panel modal-card">
+      <span class="brand-kicker">RACE CONTROL</span>
+      <h2 class="modal-title">PAUSED</h2>
+      <div class="pause-settings">
+        <label class="field">
+          <span>Graphics Quality</span>
+          <select id="pause-quality">
+            <option value="auto">Auto (Adaptive)</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Units</span>
+          <select id="pause-units">
+            <option value="MPH">MPH</option>
+            <option value="KMH">KMH</option>
+          </select>
+        </label>
+        <label class="field field-full">
+          <span>Volume: <strong id="pause-volume-val">75%</strong></span>
+          <input id="pause-volume" type="range" min="0" max="100" step="1" value="75">
+        </label>
+        <label class="toggle-field field-full">
+          <input id="pause-fps" type="checkbox" checked>
+          <span>Show FPS Counter</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-pause-resume" class="btn btn-primary">RESUME RACE</button>
+        <button type="button" id="btn-pause-cam" class="btn btn-secondary">Switch Camera (C)</button>
+        <button type="button" id="btn-pause-restart" class="btn btn-secondary">Restart Race</button>
+        <button type="button" id="btn-pause-leave" class="btn btn-ghost">Exit to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="screen-results" class="overlay-screen" aria-label="Race Results">
+    <div class="glass-panel results-card">
+      <div class="results-header">
+        <div class="results-hero">
+          <span class="brand-kicker">CHECKERED FLAG // OFFICIAL CLASSIFICATION</span>
+          <h2 id="results-hero-pos" class="results-pos">P1 — VICTORY</h2>
+          <p id="results-hero-sub" class="results-sub">Oval Thunder Superspeedway</p>
+        </div>
+        <div class="results-stats">
+          <div class="stat-pill"><span>RACE TIME</span><strong id="results-stat-time">--:--.---</strong></div>
+          <div class="stat-pill"><span>BEST LAP</span><strong id="results-stat-best">--:--.---</strong></div>
+          <div class="stat-pill"><span>TOP SPEED</span><strong id="results-stat-top">0 MPH</strong></div>
+        </div>
+      </div>
+
+      <div class="results-table-wrap">
+        <table class="race-table">
+          <thead>
+            <tr>
+              <th>POS</th>
+              <th>#</th>
+              <th>DRIVER</th>
+              <th>LAPS</th>
+              <th>BEST LAP</th>
+              <th>TIME / GAP</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="results-actions">
+        <button type="button" id="btn-results-again" class="btn btn-primary btn-lg">RACE AGAIN</button>
+        <button type="button" id="btn-results-menu" class="btn btn-secondary btn-lg">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

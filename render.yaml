@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: oval-thunder
+    runtime: python
+    plan: free
+    buildCommand: python --version
+    startCommand: python server.py
+    healthCheckPath: /healthz
+    autoDeploy: true
