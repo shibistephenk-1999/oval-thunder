@@ -51,16 +51,16 @@ export const CAR_PARAMS = Object.freeze({
   revLimit: 9000,
   shiftUpRpm: 8650,
   shiftDownRpm: 5600,
-  maxBrakeForce: 17500, // ~1.25 g braking from speed
+  maxBrakeForce: 18500, // ~1.3 g braking from speed
   brakeBiasFront: 0.60,
-  mu0: 1.14,            // peak lateral grip at static 1g wheel load
-  longGripRatio: 1.24,  // longitudinal grip multiplier vs lateral
-  loadSens: 0.21,       // racing slick vertical load sensitivity exponent
-  pacejkaB: 9.8,
-  pacejkaC: 1.42,
-  pacejkaE: -0.35,
-  frontGrip: 0.985,
-  rearGrip: 1.015,
+  mu0: 1.38,            // planted racing-slick lateral grip at static 1g wheel load
+  longGripRatio: 1.28,  // longitudinal grip multiplier vs lateral
+  loadSens: 0.16,       // realistic racing slick vertical load sensitivity
+  pacejkaB: 13.5,       // crisp turn-in bite (no mushy ice feel)
+  pacejkaC: 1.28,       // progressive peak without violent snap dropoff
+  pacejkaE: -0.20,
+  frontGrip: 1.00,
+  rearGrip: 1.07,       // planted rear end under power & through high-speed banking
   wallRestitution: 0.20,
   carRestitution: 0.25,
   carFriction: 0.35,
@@ -136,10 +136,10 @@ function pacejkaNorm(alpha, p) {
   return Math.sin(p.pacejkaC * Math.atan(Ba - p.pacejkaE * (Ba - Math.atan(Ba))));
 }
 
-/** Speed-sensitive max front-wheel steer angle (rad). */
+/** Speed-sensitive max front-wheel steer angle (rad) — tight precision at 180-200 mph, full lock at low speed. */
 export function maxSteerAngle(speed) {
   const s = Math.abs(speed);
-  return 0.095 + 0.325 / (1 + Math.pow(s / 24, 1.6));
+  return 0.052 + 0.34 / (1 + Math.pow(s / 18, 1.85));
 }
 
 /**
@@ -634,15 +634,24 @@ export class CarPhysics {
     fWx += fBankMag * snx;
     fWz += fBankMag * snz;
 
-    // 13. Yaw torque + mild keyboard-friendly stability assist
+    // 13. Yaw torque + crisp planted stability & sideslip damping (no ice-skating, still slides on handbrake)
     let tauZ = p.lf * (fxF * sd + fyF * cd) - p.lr * fyR;
     const beta = Math.atan2(vl, Math.max(Math.abs(vf), 4.0));
-    if (Math.abs(vf) > 15 && !handbrake) {
-      const omegaRef = (vf * Math.tan(delta)) / (wb * (1 + 0.00045 * vf * vf));
-      tauZ -= (this.omega - omegaRef) * 420 * Math.min(1, Math.abs(vf) / 40);
-      if (Math.abs(beta) > 0.09 && this.omega * beta < 0) {
-        const stab = Math.min(4500, (Math.abs(beta) - 0.09) * 18000);
+    if (Math.abs(vf) > 10 && !handbrake) {
+      const spdScale = Math.min(1, Math.abs(vf) / 35);
+      const omegaRef = (vf * Math.tan(delta)) / (wb * (1 + 0.00038 * vf * vf));
+      tauZ -= (this.omega - omegaRef) * 1450 * spdScale;
+      // Progressive lateral slip stabilization so the rear hooks up cleanly on corner exit
+      if (Math.abs(beta) > 0.04) {
+        const excess = Math.abs(beta) - 0.04;
+        const stab = Math.min(9500, excess * 32000) * spdScale;
         tauZ += beta > 0 ? stab : -stab;
+        // Gently scrub excess sideways drift velocity when tyres are on asphalt
+        if (this.onTrack) {
+          const latDamp = Math.min(9000, Math.abs(vl) * 950) * spdScale;
+          fWx -= (vl > 0 ? latDamp : -latDamp) * lx;
+          fWz -= (vl > 0 ? latDamp : -latDamp) * lz;
+        }
       }
     }
 

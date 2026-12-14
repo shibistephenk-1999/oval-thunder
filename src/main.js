@@ -283,8 +283,8 @@ function makeRemoteInterpolator(carId = 'remote') {
 
   if (factory) {
     try {
-      const inst = factory({ delayMs: 100, maxExtrapolateMs: 250 });
-      // Support 2-arg keyed interpolator from net.js: push(id, pkt) / sample(id, now, out)
+      const inst = factory({ delayMs: 115, maxExtrapolateMs: 220 });
+      // Support 2-arg keyed interpolator from net.js using ONE consistent performance.now() clock!
       if (inst && typeof inst.push === 'function' && typeof inst.sample === 'function') {
         if (inst.push.length <= 1) return inst;
         const sampleBuf = {};
@@ -294,9 +294,9 @@ function makeRemoteInterpolator(carId = 'remote') {
           v: 0, st: 0, b: 0, th: 0, r: 1500, g: 1, s: 0, l: 0, dm: 0,
         };
         return {
-          push(pkt) { inst.push(carId, pkt); },
-          sample(nowMs) {
-            const r = inst.sample(carId, nowMs, sampleBuf);
+          push(pkt) { inst.push(carId, pkt, performance.now()); },
+          sample() {
+            const r = inst.sample(carId, performance.now(), sampleBuf);
             if (!r) return null;
             adapted.p[0] = r.pos.x; adapted.p[1] = r.pos.y; adapted.p[2] = r.pos.z;
             adapted.q[0] = r.quat.x; adapted.q[1] = r.quat.y; adapted.q[2] = r.quat.z; adapted.q[3] = r.quat.w;
@@ -1551,8 +1551,14 @@ function sendMultiplayerState() {
   }
 }
 
+const _remoteTargetPos = new THREE.Vector3();
+const _remoteTargetQuat = new THREE.Quaternion();
+
 function updateRemoteCars(frameDt) {
-  const now = getServerNow();
+  const now = performance.now();
+  const posSmooth = 1 - Math.exp(-22 * Math.min(0.05, frameDt || 0.016));
+  const rotSmooth = 1 - Math.exp(-18 * Math.min(0.05, frameDt || 0.016));
+
   for (let i = 0; i < race.cars.length; i++) {
     const c = race.cars[i];
     if (!c.isRemote || !c.interp) continue;
@@ -1562,8 +1568,24 @@ function updateRemoteCars(frameDt) {
 
     const prevX = c.renderPos.x;
     const prevZ = c.renderPos.z;
-    if (snap.p) c.renderPos.set(snap.p[0], snap.p[1], snap.p[2]);
-    if (snap.q) c.renderQuat.set(snap.q[0], snap.q[1], snap.q[2], snap.q[3]);
+    if (snap.p) {
+      _remoteTargetPos.set(snap.p[0], snap.p[1], snap.p[2]);
+      const jumpDistSq = c.renderPos.distanceToSquared(_remoteTargetPos);
+      // Snap only on first packet or large teleport/reset (>18m); otherwise glide smoothly!
+      if (!c._remoteSynced || jumpDistSq > 324) {
+        c.renderPos.copy(_remoteTargetPos);
+        c._remoteSynced = true;
+      } else {
+        c.renderPos.lerp(_remoteTargetPos, posSmooth);
+      }
+    }
+    if (snap.q) {
+      _remoteTargetQuat.set(snap.q[0], snap.q[1], snap.q[2], snap.q[3]).normalize();
+      if (c.renderQuat.dot(_remoteTargetQuat) < 0) {
+        _remoteTargetQuat.set(-_remoteTargetQuat.x, -_remoteTargetQuat.y, -_remoteTargetQuat.z, -_remoteTargetQuat.w);
+      }
+      c.renderQuat.slerp(_remoteTargetQuat, rotSmooth);
+    }
 
     if (frameDt > 0.0001) {
       c.vel.x = (c.renderPos.x - prevX) / frameDt;

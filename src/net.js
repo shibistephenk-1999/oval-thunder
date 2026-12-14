@@ -662,7 +662,7 @@ function ensureOut(out) {
   return out;
 }
 
-export function createInterpolator({ delayMs = 100, maxExtrapolateMs = 250, maxBuffer = 20 } = {}) {
+export function createInterpolator({ delayMs = 115, maxExtrapolateMs = 220, maxBuffer = 24 } = {}) {
   const tracks = new Map(); // id -> { samples: [] }
 
   function push(id, packet, nowMs = performance.now()) {
@@ -702,12 +702,21 @@ export function createInterpolator({ delayMs = 100, maxExtrapolateMs = 250, maxB
       }
 
       const dtSec = (time - prev.time) / 1000;
-      if (dtSec > 0.004 && dtSec < 1.0) {
-        vx = (p[0] - prev.p[0]) / dtSec;
-        vy = (p[1] - prev.p[1]) / dtSec;
-        vz = (p[2] - prev.p[2]) / dtSec;
+      const fwd = forwardFromQuatArr(q);
+      if (dtSec > 0.015 && dtSec < 0.8) {
+        const rawVx = (p[0] - prev.p[0]) / dtSec;
+        const rawVy = (p[1] - prev.p[1]) / dtSec;
+        const rawVz = (p[2] - prev.p[2]) / dtSec;
+        const rawMag = Math.hypot(rawVx, rawVy, rawVz);
+        const maxPlausible = Math.max(Math.abs(speed) * 1.35 + 12, 25);
+        // Clamp velocity spikes from bunched TCP/WebSocket packet arrivals so remote cars never warp
+        if (rawMag > maxPlausible && rawMag > 1e-4) {
+          const sc = maxPlausible / rawMag;
+          vx = rawVx * sc; vy = rawVy * sc; vz = rawVz * sc;
+        } else {
+          vx = rawVx; vy = rawVy; vz = rawVz;
+        }
       } else {
-        const fwd = forwardFromQuatArr(q);
         vx = fwd[0] * speed;
         vy = fwd[1] * speed;
         vz = fwd[2] * speed;
