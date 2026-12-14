@@ -454,61 +454,60 @@ function createSaferWallTexture(maxAniso) {
   const ctx = c.getContext('2d');
   const rng = createRng(555);
 
-  // Clean concrete white base
-  ctx.fillStyle = '#e5e7eb';
+  // Iconic Crisp Daytona White Concrete SAFER Barrier with Bold Black Speedway Typography!
+  ctx.fillStyle = '#f1f5f9';
   ctx.fillRect(0, 0, W, H);
 
-  // SAFER barrier steel tube horizontal seams
-  ctx.fillStyle = '#9ca3af';
+  // Subtle concrete weathering grain
+  for (let i = 0; i < 180; i++) {
+    ctx.fillStyle = rng() > 0.5 ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.06)';
+    ctx.fillRect(rng() * W, rng() * H, 20 + rng() * 90, 4 + rng() * 14);
+  }
+
+  // SAFER barrier steel tube horizontal seams & dark lower base rub-rail
+  ctx.fillStyle = '#cbd5e1';
   ctx.fillRect(0, 0, W, 14);
-  ctx.fillRect(0, 238, W, 18);
-  ctx.fillStyle = 'rgba(100,108,120,0.35)';
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(0, 234, W, 22);
+  ctx.fillStyle = 'rgba(71,85,105,0.32)';
   ctx.fillRect(0, 126, W, 4);
 
-  // Panel vertical joints
-  ctx.strokeStyle = 'rgba(90,98,110,0.45)';
+  // Panel vertical expansion joints
+  ctx.strokeStyle = 'rgba(71,85,105,0.38)';
   ctx.lineWidth = 3;
   for (let x = 0; x < W; x += 256) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
   }
 
-  // Original fictional sponsor banners tiled around the speedway wall
-  const sponsors = [
-    { text: 'VOLTLINE ENERGY', bg: '#111827', fg: '#facc15', accent: '#dc2626' },
-    { text: 'REDLINE TIRES', bg: '#b91c1c', fg: '#ffffff', accent: '#facc15' },
-    { text: 'APEX BRAKE CO.', bg: '#0f2942', fg: '#ffffff', accent: '#38bdf8' },
-    { text: 'STRATOS OIL', bg: '#1e3a8a', fg: '#f8fafc', accent: '#f97316' },
-    { text: 'TURBOPULSE', bg: '#1f2937', fg: '#22d3ee', accent: '#a855f7' },
-    { text: 'TITAN TOOLS', bg: '#ca8a04', fg: '#111827', accent: '#111827' },
-    { text: 'IGNITE FUEL', bg: '#c2410c', fg: '#ffffff', accent: '#fef08a' },
-    { text: 'OVAL THUNDER', bg: '#0f172a', fg: '#f8fafc', accent: '#ef4444' },
+  // Huge Bold Slanted Black Speedway Lettering across Clean White Concrete (authentic Daytona look!)
+  const wallLogos = [
+    { text: 'OVAL THUNDER', col: '#0f172a', accent: '#dc2626' },
+    { text: 'SUPERSPEEDWAY', col: '#0f172a', accent: '#0072ff' },
+    { text: 'CUP SERIES', col: '#0f172a', accent: '#ffbe0b' },
+    { text: 'OVAL THUNDER', col: '#0f172a', accent: '#dc2626' },
   ];
-
-  const pw = W / sponsors.length;
-  for (let i = 0; i < sponsors.length; i++) {
-    const sp = sponsors[i];
-    const x0 = i * pw + 14;
-    const bw = pw - 28;
-    ctx.fillStyle = sp.bg;
-    ctx.fillRect(x0, 32, bw, 178);
-    ctx.fillStyle = sp.accent;
-    ctx.fillRect(x0, 32, bw, 16);
-    ctx.fillRect(x0, 196, bw, 14);
-
-    ctx.fillStyle = sp.fg;
-    ctx.font = 'italic 900 32px Impact, "Arial Black", sans-serif';
+  const pw = W / wallLogos.length;
+  for (let i = 0; i < wallLogos.length; i++) {
+    const wl = wallLogos[i];
+    const cx = i * pw + pw * 0.5;
+    // Crisp top speedway accent bar
+    ctx.fillStyle = wl.accent;
+    ctx.fillRect(i * pw + 24, 24, pw - 48, 12);
+    // Massive bold black italic concrete stencil lettering
+    ctx.fillStyle = wl.col;
+    ctx.font = 'italic 900 72px Impact, "Arial Black", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(sp.text, x0 + bw / 2, 124, bw - 18);
+    ctx.fillText(wl.text, cx, 134, pw - 40);
   }
 
-  // Realistic dark rubber tyre-scuff streaks along the middle of the barrier
-  for (let i = 0; i < 45; i++) {
+  // Realistic dark rubber tyre-scuff streaks along the middle-lower concrete barrier
+  for (let i = 0; i < 65; i++) {
     const sx = rng() * W;
-    const sy = 105 + rng() * 95;
-    const sl = 40 + rng() * 140;
-    ctx.fillStyle = `rgba(18, 20, 24, ${0.12 + rng() * 0.28})`;
-    ctx.fillRect(sx, sy, sl, 5 + rng() * 12);
+    const sy = 115 + rng() * 98;
+    const sl = 45 + rng() * 165;
+    ctx.fillStyle = `rgba(15, 18, 24, ${0.14 + rng() * 0.30})`;
+    ctx.fillRect(sx, sy, sl, 4 + rng() * 11);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -2739,7 +2738,10 @@ export class World {
       this._fog.color.setHex(0xc97b5d);
       this._scene.background.setHex(0xc97b5d);
       this._crowdMat.uniforms.uFogColor.value.setHex(0xc97b5d);
-      if (this._ledStripMat) this._ledStripMat.color.setHex(0x00f0ff);
+      if (this._ledStripMat) {
+        this._ledStripMat.color.setHex(0x00f0ff);
+        this._ledStripMat.visible = true;
+      }
     } else if (modeIdx === 2) {
       // 2027 Neon Night Speedway
       const moonDir = new THREE.Vector3(-0.4, 0.65, -0.6).normalize();
@@ -2755,22 +2757,27 @@ export class World {
       this._fog.color.setHex(0x0f1a2e);
       this._scene.background.setHex(0x0f1a2e);
       this._crowdMat.uniforms.uFogColor.value.setHex(0x0f1a2e);
-      if (this._ledStripMat) this._ledStripMat.color.setHex(0x00ffff);
+      if (this._ledStripMat) {
+        this._ledStripMat.color.setHex(0x00ffff);
+        this._ledStripMat.visible = true;
+      }
     } else {
-      // Classic Crisp Race-Day Sun
-      this._skyMat.uniforms.uSunDir.value.copy(SUN_DIR);
-      this._sunLight.color.setHex(0xfff4e0);
-      this._sunLight.intensity = 2.4;
-      this._sunLight.position.copy(SUN_DIR).multiplyScalar(180);
-      this._hemiLight.color.setHex(0xa6d0ff);
-      this._hemiLight.groundColor.setHex(0x4b5c3e);
-      this._hemiLight.intensity = 0.9;
-      this._fillLight.color.setHex(0x88b4e8);
-      this._fillLight.intensity = 0.42;
-      this._fog.color.setHex(FOG_COLOR);
-      this._scene.background.setHex(FOG_COLOR);
-      this._crowdMat.uniforms.uFogColor.value.setHex(FOG_COLOR);
-      if (this._ledStripMat) this._ledStripMat.color.setHex(0x38bdf8);
+      // Photorealistic Daytona Broadcast Daylight (Crisp natural sun + clean concrete SAFER wall!)
+      const daySun = new THREE.Vector3(0.58, 0.72, 0.38).normalize();
+      this._skyMat.uniforms.uSunDir.value.copy(daySun);
+      this._sunLight.color.setHex(0xfff7ea);
+      this._sunLight.intensity = 2.85;
+      this._sunLight.position.copy(daySun).multiplyScalar(180);
+      this._hemiLight.color.setHex(0xb8dcff);
+      this._hemiLight.groundColor.setHex(0x3e4738);
+      this._hemiLight.intensity = 1.05;
+      this._fillLight.color.setHex(0x9bc4f2);
+      this._fillLight.intensity = 0.48;
+      this._fog.color.setHex(0xcbe0f5);
+      this._scene.background.setHex(0xcbe0f5);
+      this._crowdMat.uniforms.uFogColor.value.setHex(0xcbe0f5);
+      // Hide arcade neon LED strip in realistic broadcast daylight!
+      if (this._ledStripMat) this._ledStripMat.visible = false;
     }
 
     if (this._renderer) {

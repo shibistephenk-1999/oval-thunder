@@ -322,13 +322,13 @@ function makeRemoteInterpolator(carId = 'remote') {
 
 const defaultPrefs = {
   name: 'Driver 1',
-  number: LIVERIES[0].number || 24,
-  color: LIVERIES[0].color || '#e81d38',
-  accent: LIVERIES[0].accent || '#ffb800',
-  sponsor: LIVERIES[0].sponsor || 'Voltline Energy',
+  number: LIVERIES[0].number || 88,
+  color: LIVERIES[0].color || '#0c1b33',
+  accent: LIVERIES[0].accent || '#ffbe0b',
+  sponsor: LIVERIES[0].sponsor || 'APEX VOLT',
   liveryIndex: 0,
   quality: 'auto',
-  atmosphere: 'sunset2027',
+  atmosphere: 'daylight',
   units: 'MPH',
   camera: 'chase',
   volume: 75,

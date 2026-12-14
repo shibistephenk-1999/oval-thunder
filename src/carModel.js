@@ -11,18 +11,18 @@
 import * as THREE from './vendor/three.module.js';
 
 export const CAR_LIVERIES = [
-  { color: '#dc2626', accent: '#facc15', number: '24', sponsor: 'VOLTLINE' },
-  { color: '#1d4ed8', accent: '#f8fafc', number: '48', sponsor: 'STRATOS OIL' },
-  { color: '#ea580c', accent: '#18181b', number: '18', sponsor: 'IGNITE FUEL' },
-  { color: '#059669', accent: '#f8fafc', number: '88', sponsor: 'APEX BRAKE' },
-  { color: '#6d28d9', accent: '#22d3ee', number: '11', sponsor: 'TURBOPULSE' },
-  { color: '#eab308', accent: '#111827', number: '22', sponsor: 'TITAN TOOLS' },
-  { color: '#be123c', accent: '#e2e8f0', number: '09', sponsor: 'REDLINE TIRES' },
-  { color: '#0284c7', accent: '#fbbf24', number: '42', sponsor: 'SUMMIT POWER' },
-  { color: '#f1f5f9', accent: '#dc2626', number: '04', sponsor: 'NORTHSTAR' },
-  { color: '#0d9488', accent: '#0f172a', number: '19', sponsor: 'VORTEX AERO' },
-  { color: '#c2410c', accent: '#fef08a', number: '77', sponsor: 'SOLARIX' },
-  { color: '#1e293b', accent: '#84cc16', number: '99', sponsor: 'KINETIC LAB' },
+  { color: '#0c1b33', accent: '#ffbe0b', secondary: '#0072ff', highlight: '#dc2626', number: '88', sponsor: 'APEX VOLT' },
+  { color: '#111827', accent: '#facc15', secondary: '#dc2626', highlight: '#ffffff', number: '24', sponsor: 'VOLTLINE' },
+  { color: '#1d4ed8', accent: '#f8fafc', secondary: '#38bdf8', highlight: '#ef4444', number: '48', sponsor: 'STRATOS OIL' },
+  { color: '#ea580c', accent: '#18181b', secondary: '#fbbf24', highlight: '#ffffff', number: '18', sponsor: 'IGNITE FUEL' },
+  { color: '#065f46', accent: '#f8fafc', secondary: '#10b981', highlight: '#facc15', number: '12', sponsor: 'APEX BRAKE' },
+  { color: '#4c1d95', accent: '#22d3ee', secondary: '#7c3aed', highlight: '#f8fafc', number: '11', sponsor: 'TURBOPULSE' },
+  { color: '#eab308', accent: '#111827', secondary: '#dc2626', highlight: '#ffffff', number: '22', sponsor: 'TITAN TOOLS' },
+  { color: '#9f1239', accent: '#e2e8f0', secondary: '#f43f5e', highlight: '#facc15', number: '09', sponsor: 'REDLINE TIRES' },
+  { color: '#0369a1', accent: '#fbbf24', secondary: '#0ea5e9', highlight: '#ffffff', number: '42', sponsor: 'SUMMIT POWER' },
+  { color: '#f1f5f9', accent: '#dc2626', secondary: '#1e293b', highlight: '#0072ff', number: '04', sponsor: 'NORTHSTAR' },
+  { color: '#0f766e', accent: '#f8fafc', secondary: '#14b8a6', highlight: '#facc15', number: '19', sponsor: 'VORTEX AERO' },
+  { color: '#1e293b', accent: '#84cc16', secondary: '#334155', highlight: '#f8fafc', number: '99', sponsor: 'KINETIC LAB' },
 ];
 
 const WHEEL_RADIUS = 0.34;
@@ -779,85 +779,66 @@ function createWheelTextures() {
   // Dark brake rotor cavity behind spokes
   ctx.fillStyle = '#24272e';
   ctx.beginPath(); ctx.arc(cx, cy, rimR, 0, Math.PI * 2); ctx.fill();
-  // Drilled racing disc brake rotor glint
-  ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 20;
-  ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.72, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 4;
-  for (let d = 0; d < 12; d++) {
-    const a = (d / 12) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * rimR * 0.56, cy + Math.sin(a) * rimR * 0.56);
-    ctx.lineTo(cx + Math.cos(a + 0.14) * rimR * 0.82, cy + Math.sin(a + 0.14) * rimR * 0.82);
-    ctx.stroke();
-  }
-  // Oversized glowing Brembo-style street-tuner brake caliper
-  ctx.strokeStyle = '#ff2a2a';
-  ctx.lineWidth = 22;
-  ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.76, -0.62, 0.62); ctx.stroke();
-  ctx.strokeStyle = '#fef08a';
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.76, -0.28, 0.28); ctx.stroke();
-
-  // Deep-dish machined chrome rim lip + subtle gold/cyan pinstripe
-  ctx.strokeStyle = '#e2e8f0';
+  // Authentic Next-Gen Cup 18-Inch Satin-Black 10-Spoke Single-Lug Forged Racing Rim!
+  ctx.strokeStyle = '#475569';
   ctx.lineWidth = 16;
+  ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.72, 0, Math.PI * 2); ctx.stroke();
+  // Subtle red brake caliper tucked behind spokes
+  ctx.strokeStyle = '#b91c1c';
+  ctx.lineWidth = 14;
+  ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.74, -0.48, 0.48); ctx.stroke();
+
+  // Satin-black forged outer rim barrel with crisp subtle metallic sheen
+  ctx.strokeStyle = '#1e222a';
+  ctx.lineWidth = 15;
   ctx.beginPath(); ctx.arc(cx, cy, rimR - 6, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = '#38bdf8';
+  ctx.strokeStyle = '#4b5563';
   ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(cx, cy, rimR - 14, 0, Math.PI * 2); ctx.stroke();
-  mctx.strokeStyle = '#f2f2f2';
-  mctx.lineWidth = 18;
+  ctx.beginPath(); ctx.arc(cx, cy, rimR - 3, 0, Math.PI * 2); ctx.stroke();
+  mctx.strokeStyle = '#b8b8b8';
+  mctx.lineWidth = 16;
   mctx.beginPath(); mctx.arc(cx, cy, rimR - 6, 0, Math.PI * 2); mctx.stroke();
-  rctx.strokeStyle = '#242424';
-  rctx.lineWidth = 18;
+  rctx.strokeStyle = '#5a5a5a';
+  rctx.lineWidth = 16;
   rctx.beginPath(); rctx.arc(cx, cy, rimR - 6, 0, Math.PI * 2); rctx.stroke();
 
-  // 6-Spoke Split-Y Street-Tuner Alloy Rim (gunmetal base + chrome highlight edge)
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const drawYSpoke = (c2d, col, w) => {
+  // 10 Thin Sculpted Satin-Black Forged Cup Spokes (exact Next-Gen BBS-style Cup wheel!)
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const drawSpoke = (c2d, col, w) => {
       c2d.save();
       c2d.translate(cx, cy);
       c2d.rotate(a);
       c2d.fillStyle = col;
       c2d.beginPath();
-      c2d.moveTo(-w * 0.45, 16);
-      c2d.lineTo(w * 0.45, 16);
-      c2d.lineTo(w * 0.95, rimR - 10);
-      c2d.lineTo(w * 0.32, rimR - 10);
-      c2d.lineTo(0, rimR * 0.56);
-      c2d.lineTo(-w * 0.32, rimR - 10);
-      c2d.lineTo(-w * 0.95, rimR - 10);
+      c2d.moveTo(-w * 0.55, 18);
+      c2d.lineTo(w * 0.55, 18);
+      c2d.lineTo(w * 0.36, rimR - 8);
+      c2d.lineTo(-w * 0.36, rimR - 8);
       c2d.closePath();
       c2d.fill();
       c2d.restore();
     };
-    drawYSpoke(ctx, '#475569', 26);
-    drawYSpoke(ctx, '#cbd5e1', 12);
-    drawYSpoke(mctx, '#ececec', 26);
-    drawYSpoke(rctx, '#323232', 26);
+    drawSpoke(ctx, '#14171f', 15);
+    drawSpoke(ctx, '#374151', 5);
+    drawSpoke(mctx, '#a8a8a8', 15);
+    drawSpoke(rctx, '#585858', 15);
   }
 
-  // Center hub & 5 gold racing lug nuts
-  ctx.fillStyle = '#334155';
-  ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fill();
-  mctx.fillStyle = '#d0d0d0';
-  mctx.beginPath(); mctx.arc(cx, cy, 34, 0, Math.PI * 2); mctx.fill();
-  rctx.fillStyle = '#484848';
-  rctx.beginPath(); rctx.arc(cx, cy, 34, 0, Math.PI * 2); rctx.fill();
-
+  // Next-Gen Center-Lock Single Hub Nut (machined gunmetal + silver center nut)
+  ctx.fillStyle = '#11141a';
+  ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#dc2626';
-  ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
-
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + Math.PI / 5;
-    const lx = cx + Math.cos(a) * 21;
-    const ly = cy + Math.sin(a) * 21;
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, Math.PI * 2); ctx.fill();
-  }
+  ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+  mctx.fillStyle = '#d4d4d4';
+  mctx.beginPath(); mctx.arc(cx, cy, 30, 0, Math.PI * 2); mctx.fill();
+  rctx.fillStyle = '#383838';
+  rctx.beginPath(); rctx.arc(cx, cy, 30, 0, Math.PI * 2); rctx.fill();
 
   const map = new THREE.CanvasTexture(colCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -908,90 +889,90 @@ function createLiveryTexture({ color, accent, number, sponsor }) {
   // UV v in [0.25, 0.5] (Left Side) corresponds to Canvas y in [512, 768].
   // UV v in [0.0, 0.25] (Right Side) corresponds to Canvas y in [768, 1024].
 
-  // --- 1. TOP REGION: Street-Tuner Carbon Hood + Dual Stripes + Roof Number ---
+  // --- 1. TOP REGION: Authentic Next-Gen Cup Hood + Roof + Decklid ---
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, 512, 512);
   ctx.clip();
 
-  // Aggressive tapered carbon-fiber street-tuner hood insert
-  ctx.fillStyle = '#111620';
+  // Deep satin hood with subtle realistic aerodynamic power-bulge shading & hood louvers
+  const hoodGrad = ctx.createLinearGradient(0, 0, 512, 0);
+  hoodGrad.addColorStop(0, 'rgba(0,0,0,0.16)');
+  hoodGrad.addColorStop(0.25, 'rgba(255,255,255,0.06)');
+  hoodGrad.addColorStop(0.5, 'rgba(255,255,255,0.11)');
+  hoodGrad.addColorStop(0.75, 'rgba(255,255,255,0.06)');
+  hoodGrad.addColorStop(1, 'rgba(0,0,0,0.16)');
+  ctx.fillStyle = hoodGrad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle realistic hood & trunk panel shutlines + 4 metallic hood pins
+  ctx.strokeStyle = 'rgba(5, 8, 15, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(58, 4, 396, 174);
+  ctx.strokeRect(84, 372, 344, 134);
+  for (const [px, py] of [[126, 22], [386, 22], [178, 16], [334, 16]]) {
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // Authentic Next-Gen recessed dark center hood air extractor louvers
+  ctx.fillStyle = '#070a10';
+  ctx.fillRect(156, 36, 200, 34);
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(156, 36, 200, 34);
+  for (let ly = 42; ly < 68; ly += 6) {
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(162, ly, 188, 2);
+  }
+
+  // Sweeping bold Cup hood graphic band (gold/accent + crimson highlight under sponsor)
+  ctx.fillStyle = accCol;
   ctx.beginPath();
-  ctx.moveTo(78, 0);
-  ctx.lineTo(434, 0);
-  ctx.lineTo(396, 178);
-  ctx.lineTo(116, 178);
+  ctx.moveTo(64, 96);
+  ctx.lineTo(448, 96);
+  ctx.lineTo(426, 166);
+  ctx.lineTo(86, 166);
   ctx.closePath();
   ctx.fill();
-  // Diagonal carbon twill weave stripes across hood
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-  ctx.lineWidth = 4;
-  for (let cx = 40; cx < 480; cx += 12) {
-    ctx.beginPath();
-    ctx.moveTo(cx, 0);
-    ctx.lineTo(cx - 50, 180);
-    ctx.stroke();
-  }
-  // Glowing accent border outlining the carbon hood
-  ctx.strokeStyle = accCol;
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(92, 102, 328, 56);
+
+  // Crisp bold Cup Hood Sponsor Text
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#090d16';
   ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(78, 0);
-  ctx.lineTo(116, 178);
-  ctx.lineTo(396, 178);
-  ctx.lineTo(434, 0);
-  ctx.stroke();
-
-  // Twin street-racer stripes sweeping from roof over rear decklid
-  ctx.fillStyle = accCol;
-  ctx.fillRect(256 - 78, 178, 28, 334);
-  ctx.fillRect(256 + 50, 178, 28, 334);
-  ctx.fillStyle = '#0b1120';
-  ctx.fillRect(256 - 46, 178, 92, 334);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(256 - 84, 178, 4, 334);
-  ctx.fillRect(256 + 80, 178, 4, 334);
-
-  // Sculpted street-tuner hood heat extractors with bright inner trim
-  ctx.fillStyle = '#05070c';
-  ctx.fillRect(142, 46, 82, 38);
-  ctx.fillRect(288, 46, 82, 38);
-  ctx.strokeStyle = accCol;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(142, 46, 82, 38);
-  ctx.strokeRect(288, 46, 82, 38);
-  for (let ly = 54; ly < 82; ly += 8) {
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(148, ly, 70, 3);
-    ctx.fillRect(294, ly, 70, 3);
-  }
-
-  // Hood Sponsor Banner (y around 118..162 = middle of hood)
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-  ctx.fillRect(72, 114, 368, 52);
-  ctx.fillStyle = accCol;
-  ctx.fillRect(72, 114, 368, 5);
-  ctx.fillRect(72, 161, 368, 5);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 34px Impact, "Arial Black", sans-serif';
+  ctx.font = 'italic 900 40px Impact, "Arial Black", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(sponStr, 256, 141);
+  ctx.strokeText(sponStr, 256, 132);
+  ctx.fillText(sponStr, 256, 132);
 
-  // Roof Number Panel (z in [-0.66, +0.34] -> tz in [0.37, 0.567] -> canvas y in [222..322])
-  ctx.fillStyle = primaryText;
-  ctx.strokeStyle = darkBase ? '#000000' : '#ffffff';
-  ctx.lineWidth = 10;
-  ctx.font = 'italic 900 104px Impact, "Arial Black", sans-serif';
-  ctx.strokeText(numStr, 256, 276);
-  ctx.fillText(numStr, 256, 276);
+  // Authentic Windshield Header Strip (bottom of hood / top of windshield border)
+  ctx.fillStyle = '#0a0f1a';
+  ctx.fillRect(68, 174, 376, 24);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '900 16px Arial, sans-serif';
+  ctx.fillText('NEXT-GEN CUP SERIES', 256, 186);
 
-  // Subtle rear decklid sponsor
-  ctx.fillStyle = accCol;
-  ctx.fillRect(110, 422, 292, 34);
-  ctx.fillStyle = '#0f172a';
-  ctx.font = '900 22px Impact, "Arial Black", sans-serif';
-  ctx.fillText(sponStr, 256, 440);
+  // Roof Number Panel (large bold outlined Cup roof number)
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 14;
+  ctx.font = 'italic 900 118px Impact, "Arial Black", sans-serif';
+  ctx.strokeText(numStr, 256, 278);
+  ctx.strokeStyle = '#090d16';
+  ctx.lineWidth = 5;
+  ctx.strokeText(numStr, 256, 278);
+  ctx.fillText(numStr, 256, 278);
+
+  // Rear decklid graphic + sponsor
+  ctx.fillStyle = '#0072ff';
+  ctx.fillRect(96, 410, 320, 48);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 24px Impact, "Arial Black", sans-serif';
+  ctx.fillText(sponStr, 256, 435);
   ctx.restore();
 
   // --- 2. FRONT NOSE / GRILLE REGION: UV u [0.50..0.75], v [0.50..0.75] -> Canvas x [512..768], y [256..512] ---
@@ -1093,117 +1074,99 @@ function createLiveryTexture({ color, accent, number, sponsor }) {
     ctx.rect(0, 0, 1024, 256);
     ctx.clip();
 
-    // Mid-2000s Street-Tuner Jagged Tribal/Lightning Side Vinyl!
+    // Authentic Daytona Next-Gen Cup Side Wrap (electric blue sweep + golden sun disc + crimson charger!)
     const mapX = (px) => (isLeft ? px : 1024 - px);
+    const dirX = isLeft ? 1 : -1;
 
-    // Lower carbon rocker panel skirt band
-    ctx.fillStyle = '#090e18';
+    // Electric cobalt blue lower/rear quarter sweep (Daytona #88 look)
+    const blueGrad = ctx.createLinearGradient(mapX(200), 256, mapX(1024), 40);
+    blueGrad.addColorStop(0, 'rgba(0, 114, 255, 0)');
+    blueGrad.addColorStop(0.35, 'rgba(0, 114, 255, 0.85)');
+    blueGrad.addColorStop(1, 'rgba(2, 132, 199, 0.96)');
+    ctx.fillStyle = blueGrad;
     ctx.beginPath();
-    ctx.moveTo(mapX(0), 205);
-    ctx.lineTo(mapX(1024), 178);
+    ctx.moveTo(mapX(220), 256);
+    ctx.lineTo(mapX(420), 120);
+    ctx.lineTo(mapX(1024), 0);
     ctx.lineTo(mapX(1024), 256);
-    ctx.lineTo(mapX(0), 256);
     ctx.closePath();
     ctx.fill();
 
-    // Primary jagged street-racer lightning bolt vinyl sweeping nose-to-tail
-    ctx.fillStyle = '#0b1220';
-    ctx.beginPath();
-    ctx.moveTo(mapX(0), 192);
-    ctx.lineTo(mapX(320), 124);
-    ctx.lineTo(mapX(285), 160);
-    ctx.lineTo(mapX(610), 82);
-    ctx.lineTo(mapX(565), 132);
-    ctx.lineTo(mapX(1024), 46);
-    ctx.lineTo(mapX(1024), 148);
-    ctx.lineTo(mapX(610), 188);
-    ctx.lineTo(mapX(640), 152);
-    ctx.lineTo(mapX(310), 216);
-    ctx.lineTo(mapX(345), 186);
-    ctx.lineTo(mapX(0), 232);
-    ctx.closePath();
-    ctx.fill();
-
-    // Vivid accent lightning core layered inside dark shadow
+    // Iconic bold golden-yellow sun arc + crimson side racing graphic behind the forward-shifted door number!
     ctx.fillStyle = accCol;
     ctx.beginPath();
-    ctx.moveTo(mapX(0), 198);
-    ctx.lineTo(mapX(305), 136);
-    ctx.lineTo(mapX(274), 168);
-    ctx.lineTo(mapX(592), 96);
-    ctx.lineTo(mapX(552), 142);
-    ctx.lineTo(mapX(1024), 60);
-    ctx.lineTo(mapX(1024), 122);
-    ctx.lineTo(mapX(616), 172);
-    ctx.lineTo(mapX(645), 140);
-    ctx.lineTo(mapX(322), 202);
-    ctx.lineTo(mapX(352), 175);
-    ctx.lineTo(mapX(0), 220);
-    ctx.closePath();
+    ctx.arc(mapX(625), 148, 128, 0, Math.PI * 2);
     ctx.fill();
 
-    // Razor-sharp white metallic pinstripe along the upper vinyl edge
+    // Sweeping dynamic crimson racing emblem burst across the mid-rear door
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(mapX(545), 186);
+    ctx.lineTo(mapX(690), 82);
+    ctx.lineTo(mapX(795), 96);
+    ctx.lineTo(mapX(740), 152);
+    ctx.lineTo(mapX(840), 192);
+    ctx.lineTo(mapX(645), 220);
+    ctx.closePath();
+    ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(mapX(0), 186);
-    ctx.lineTo(mapX(322), 118);
-    ctx.lineTo(mapX(292), 150);
-    ctx.lineTo(mapX(612), 75);
-    ctx.lineTo(mapX(574), 120);
-    ctx.lineTo(mapX(1024), 38);
     ctx.stroke();
 
-    // Vertical tuner aftermarket parts stack behind front wheel arch
-    const stackX = mapX(278);
-    const partCols = ['#ffffff', accCol, '#38bdf8', '#facc15'];
-    for (let pi = 0; pi < 4; pi++) {
-      ctx.fillStyle = 'rgba(9,13,22,0.82)';
-      ctx.fillRect(stackX - 38, 128 + pi * 20, 76, 15);
-      ctx.fillStyle = partCols[pi];
-      ctx.fillRect(stackX - 32, 132 + pi * 20, 64, 7);
+    // Clean black lower side-skirt rocker panel + metallic side-exhaust surround
+    ctx.fillStyle = '#090c12';
+    ctx.fillRect(0, 224, 1024, 32);
+
+    // Realistic subtle door shutlines & fuel filler ring on left rear quarter
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(mapX(335), 28); ctx.lineTo(mapX(335), 224);
+    ctx.moveTo(mapX(640), 28); ctx.lineTo(mapX(640), 224);
+    ctx.stroke();
+    if (isLeft) {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(888, 92, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.arc(888, 92, 12, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Huge bold slanted Door Number (centered around doors x=512, readable left-to-right!)
+    // Authentic Next-Gen Cup FORWARD-SHIFTED Bold Slanted Door Number (positioned right behind front wheel!)
     ctx.save();
-    ctx.translate(512, 128);
-    ctx.font = 'italic 900 148px Impact, "Arial Black", sans-serif';
+    ctx.translate(mapX(425), 132);
+    ctx.font = 'italic 900 156px Impact, "Arial Black", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    // Heavy dark outline + subtle drop shadow + bright crisp fill
     ctx.lineJoin = 'round';
     ctx.lineWidth = 18;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeText(numStr, 0, 0);
+    ctx.lineWidth = 6;
     ctx.strokeStyle = '#090d16';
     ctx.strokeText(numStr, 0, 0);
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = accCol;
-    ctx.strokeText(numStr, 0, 0);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#dc2626';
     ctx.fillText(numStr, 0, 0);
     ctx.restore();
 
-    // Rear quarter-panel sponsor text
-    const qx = isLeft ? 835 : 190;
+    // Rear quarter-panel clean white Cup sponsor logo
+    const qx = mapX(855);
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#090d16';
     ctx.lineWidth = 5;
-    ctx.font = '900 32px Impact, "Arial Black", sans-serif';
+    ctx.font = '900 28px Impact, "Arial Black", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.strokeText(sponStr, qx, 78);
-    ctx.fillText(sponStr, qx, 78);
+    ctx.strokeText(sponStr, qx, 76);
+    ctx.fillText(sponStr, qx, 76);
 
-    // Front fender contingency decal cluster (small colorful racing badges)
-    const fx = isLeft ? 195 : 830;
-    const badgeCols = ['#facc15', '#ef4444', '#38bdf8', '#ffffff', '#22c55e', '#f97316'];
-    for (let bi = 0; bi < 6; bi++) {
-      const bx = fx - 54 + (bi % 3) * 38;
-      const by = 48 + Math.floor(bi / 3) * 26;
-      ctx.fillStyle = badgeCols[bi];
-      ctx.fillRect(bx, by, 32, 18);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(bx + 4, by + 6, 24, 6);
-    }
+    // Small authentic Cup Series badge behind front fender
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(mapX(295) - (dirX > 0 ? 0 : 42), 54, 42, 24);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(mapX(295) - (dirX > 0 ? 0 : 42), 54, 42, 5);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 11px Arial, sans-serif';
+    ctx.fillText('CUP', mapX(316), 69);
 
     ctx.restore();
   };
@@ -1259,7 +1222,49 @@ function createCarbonWeaveTexture() {
   return t;
 }
 
-// 2027 Next-Gen Prototype Aero Kit: Swan-neck GT wing, shark fin, roof scoop, front canards & rear diffuser strakes
+// Photorealistic Soft Contact Ambient-Occlusion Shadow under Chassis (eliminates floating look!)
+function createContactShadowTexture() {
+  const W = 256, H = 512;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  // Deep core shadow under body + soft penumbra around wheels
+  const g = ctx.createRadialGradient(W / 2, H / 2, W * 0.14, W / 2, H / 2, H * 0.48);
+  g.addColorStop(0.0, 'rgba(0,0,0,0.94)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0.72)');
+  g.addColorStop(0.82, 'rgba(0,0,0,0.28)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+  ctx.save();
+  ctx.scale(0.56, 1.0);
+  ctx.fillStyle = g;
+  ctx.fillRect(W * 0.35, 0, W * 1.1, H);
+  ctx.restore();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Authentic NASCAR Driver-Side Black Woven Safety Window Net Texture
+function createWindowNetTexture() {
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = '#0a0c10';
+  // Top & bottom mounting rods
+  ctx.fillRect(0, 0, S, 10);
+  ctx.fillRect(0, S - 10, S, 10);
+  // Woven black nylon safety straps
+  for (let x = 8; x < S; x += 22) ctx.fillRect(x, 0, 7, S);
+  for (let y = 14; y < S - 10; y += 22) ctx.fillRect(0, y, S, 7);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Authentic NASCAR Next-Gen Cup Aero Kit: Roof Rails, Broadcast Camera Pod, Side Exhausts, Spoiler Struts & Undertray Diffuser
 function buildNextGenAero2027Geometry() {
   const parts = [];
   const addBox = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => {
@@ -1270,22 +1275,33 @@ function buildNextGenAero2027Geometry() {
     g.translate(x, y, z);
     parts.push(g);
   };
-  // Dual Swan-Neck GT Wing Pylons + Main Curved Carbon Wing + Side Endplates
-  addBox(0.06, 0.36, 0.24, -0.34, 1.11, -2.26, -0.18);
-  addBox(0.06, 0.36, 0.24,  0.34, 1.11, -2.26, -0.18);
-  addBox(1.88, 0.055, 0.34, 0, 1.28, -2.38, 0.14);
-  addBox(1.82, 0.035, 0.14, 0, 1.34, -2.50, 0.24);
-  addBox(0.045, 0.34, 0.48, -0.95, 1.24, -2.38, 0.08);
-  addBox(0.045, 0.34, 0.48,  0.95, 1.24, -2.38, 0.08);
-  // Roof Intake Scoop + Le Mans Prototype Dorsal Shark Fin
-  addBox(0.38, 0.12, 0.62, 0, 1.32, 0.05, 0.08);
-  addBox(0.045, 0.24, 1.28, 0, 1.20, -1.25, -0.12);
-  // Aggressive Front Aero Canards (Dive Planes)
-  addBox(0.28, 0.035, 0.22, -0.94, 0.36, 2.15, 0.18, 0.25, -0.22);
-  addBox(0.28, 0.035, 0.22,  0.94, 0.36, 2.15, 0.18, -0.25, 0.22);
-  // 5-Strake Rear Venturi Diffuser Fins
+  // Authentic Next-Gen Roof Aero Rails (left/right strips on roof + rear glass shark rails!)
+  addBox(0.032, 0.048, 0.72, -0.52, 1.29, -0.25, 0.02);
+  addBox(0.032, 0.048, 0.72,  0.52, 1.29, -0.25, 0.02);
+  addBox(0.030, 0.055, 0.62, -0.56, 1.15, -1.12, -0.34);
+  addBox(0.030, 0.055, 0.62,  0.56, 1.15, -1.12, -0.34);
+  // Center Broadcast Roof Camera Pod + Short Stub Antenna (matches Daytona photo!)
+  addBox(0.18, 0.065, 0.24, 0, 1.32, 0.06, 0.04);
+  addBox(0.02, 0.14, 0.02, 0.06, 1.37, -0.18, -0.18);
+  // Clear Rear Blade Spoiler Base Flange + 4 Aluminum Rear Mounting Struts
+  addBox(1.78, 0.04, 0.08, 0, 0.93, -2.47, 0);
+  for (const sx of [-0.62, -0.22, 0.22, 0.62]) {
+    addBox(0.032, 0.17, 0.035, sx, 1.01, -2.49, -0.22);
+  }
+  // Twin Metallic Side-Exit Exhaust Pipes right under Left & Right Doors!
+  const exL = new THREE.CylinderGeometry(0.055, 0.055, 0.14, 10);
+  exL.rotateZ(Math.PI / 2); exL.translate(0.97, 0.17, -0.18);
+  parts.push(exL);
+  const exR = new THREE.CylinderGeometry(0.055, 0.055, 0.14, 10);
+  exR.rotateZ(Math.PI / 2); exR.translate(-0.97, 0.17, -0.18);
+  parts.push(exR);
+  // Deep Lower Front Splitter Lip + Side Rocker Skirts
+  addBox(1.88, 0.045, 0.32, 0, 0.10, 2.44, 0);
+  addBox(0.06, 0.08, 2.02,  0.95, 0.12, -0.05, 0);
+  addBox(0.06, 0.08, 2.02, -0.95, 0.12, -0.05, 0);
+  // 5-Strake Next-Gen Rear Venturi Diffuser Fins
   for (let i = -2; i <= 2; i++) {
-    addBox(0.035, 0.22, 0.44, i * 0.31, 0.21, -2.42, -0.14);
+    addBox(0.032, 0.20, 0.42, i * 0.30, 0.20, -2.42, -0.14);
   }
   // Merge into 1 clean draw call
   const nonIndexed = parts.map((g) => (g.index ? g.toNonIndexed() : g));
@@ -1340,20 +1356,47 @@ function getShared() {
   if (_shared) return _shared;
   const wheelTex = createWheelTextures();
   const carbonTex = createCarbonWeaveTexture();
+  const contactShadowTex = createContactShadowTexture();
+  const windowNetTex = createWindowNetTexture();
   _shared = {
     bodyGeo: buildSculptedBodyGeometry(),
     glassGeo: buildGlassGeometry(),
     interiorGeo: buildInteriorGeometry(),
     aeroGeo: buildAeroTrimGeometry(),
     aero2027Geo: buildNextGenAero2027Geometry(),
+    lexanSpoilerGeo: new THREE.BoxGeometry(1.78, 0.19, 0.018),
+    windowNetGeo: new THREE.PlaneGeometry(0.76, 0.34),
     splitterGeo: buildFrontSplitterGeometry(),
     brakeGeo: buildBrakeLightGeometry(),
-    rearBarGeo: new THREE.BoxGeometry(1.74, 0.065, 0.06),
+    rearBarGeo: new THREE.BoxGeometry(1.74, 0.055, 0.05),
     drlGeo: buildLedDrlGeometry(),
-    underglowGeo: new THREE.PlaneGeometry(1.72, 4.1),
+    contactShadowGeo: new THREE.PlaneGeometry(2.38, 5.45),
     rotorGeo: new THREE.CylinderGeometry(0.22, 0.22, 0.04, 16),
     flameGeo: new THREE.ConeGeometry(0.11, 0.65, 8),
     wheelGeo: buildWheelGeometry(),
+    contactShadowMat: new THREE.MeshBasicMaterial({
+      map: contactShadowTex,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    }),
+    lexanMat: new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe,
+      roughness: 0.06,
+      metalness: 0.15,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+    }),
+    windowNetMat: new THREE.MeshBasicMaterial({
+      map: windowNetTex,
+      transparent: true,
+      alphaTest: 0.35,
+      side: THREE.DoubleSide,
+    }),
     glassMat: new THREE.MeshPhysicalMaterial({
       color: 0x060b14,
       metalness: 0.35,
@@ -1465,16 +1508,16 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
   const group = new THREE.Group();
   group.name = `car_${number ?? '00'}`;
 
-  // 1) Sculpted 2027 Liquid-Metallic Clearcoat Body (1 draw call)
+  // 1) Sculpted Next-Gen Cup Satin-Metallic Clearcoat Body (1 draw call)
   const liveryTex = createLiveryTexture({ color, accent, number, sponsor });
   const bodyMat = new THREE.MeshPhysicalMaterial({
     map: liveryTex,
     color: 0xffffff,
-    metalness: 0.42,
-    roughness: 0.14,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.035,
-    envMapIntensity: 1.95,
+    metalness: 0.36,
+    roughness: 0.22,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.07,
+    envMapIntensity: 1.65,
   });
   const bodyMesh = new THREE.Mesh(shared.bodyGeo, bodyMat);
   bodyMesh.castShadow = true;
@@ -1519,20 +1562,24 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
   const drlMesh = new THREE.Mesh(shared.drlGeo, shared.drlMat);
   group.add(drlMesh);
 
-  // Street-tuner underbody neon glow (pulses bright electric cyan during Nitro Boost!)
-  const underglowBaseColor = new THREE.Color(accent || color || '#00e5ff');
-  const underglowMat = new THREE.MeshBasicMaterial({
-    color: underglowBaseColor.clone(),
-    transparent: true,
-    opacity: 0.34,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const underglowMesh = new THREE.Mesh(shared.underglowGeo, underglowMat);
-  underglowMesh.rotation.x = -Math.PI / 2;
-  underglowMesh.position.set(0, 0.055, 0);
-  group.add(underglowMesh);
+  // Authentic Clear Lexan Rear Blade Spoiler + Driver-Side Black Safety Window Net!
+  const lexanSpoiler = new THREE.Mesh(shared.lexanSpoilerGeo, shared.lexanMat);
+  lexanSpoiler.position.set(0, 1.02, -2.47);
+  lexanSpoiler.rotation.x = -0.22;
+  group.add(lexanSpoiler);
+
+  const windowNet = new THREE.Mesh(shared.windowNetGeo, shared.windowNetMat);
+  windowNet.position.set(0.745, 1.05, -0.02);
+  windowNet.rotation.y = Math.PI / 2;
+  windowNet.rotation.x = -0.34;
+  group.add(windowNet);
+
+  // Photorealistic Grounded Contact Ambient-Occlusion Shadow under Chassis (eliminates floating look!)
+  const contactShadow = new THREE.Mesh(shared.contactShadowGeo, shared.contactShadowMat);
+  contactShadow.rotation.x = -Math.PI / 2;
+  contactShadow.position.set(0, 0.018, 0);
+  contactShadow.renderOrder = 1;
+  group.add(contactShadow);
 
   // Dual Rear Exhaust Backfire & Nitro Afterburner Flames (cloned mat so Nitro turns electric-cyan per car!)
   const flameMat = shared.flameMat.clone();
@@ -1613,8 +1660,6 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
     _flameL: flameL,
     _flameR: flameR,
     _flameMat: flameMat,
-    _underglowMat: underglowMat,
-    _underglowBaseColor: underglowBaseColor,
     _flameTimer: 0,
     _prevThrottle: 0,
     _splitterMesh: splitterMesh,
