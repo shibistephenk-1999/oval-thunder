@@ -779,47 +779,65 @@ function createWheelTextures() {
   // Dark brake rotor cavity behind spokes
   ctx.fillStyle = '#24272e';
   ctx.beginPath(); ctx.arc(cx, cy, rimR, 0, Math.PI * 2); ctx.fill();
-  // Disc brake rotor glint
-  ctx.strokeStyle = '#525866';
-  ctx.lineWidth = 18;
+  // Drilled racing disc brake rotor glint
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 20;
   ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.72, 0, Math.PI * 2); ctx.stroke();
-  // Red brake caliper hint
-  ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 14;
-  ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.78, -0.5, 0.55); ctx.stroke();
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 4;
+  for (let d = 0; d < 12; d++) {
+    const a = (d / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * rimR * 0.56, cy + Math.sin(a) * rimR * 0.56);
+    ctx.lineTo(cx + Math.cos(a + 0.14) * rimR * 0.82, cy + Math.sin(a + 0.14) * rimR * 0.82);
+    ctx.stroke();
+  }
+  // Oversized glowing Brembo-style street-tuner brake caliper
+  ctx.strokeStyle = '#ff2a2a';
+  ctx.lineWidth = 22;
+  ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.76, -0.62, 0.62); ctx.stroke();
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(cx, cy, rimR * 0.76, -0.28, 0.28); ctx.stroke();
 
-  // Metallic alloy rim lip
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 14;
+  // Deep-dish machined chrome rim lip + subtle gold/cyan pinstripe
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 16;
   ctx.beginPath(); ctx.arc(cx, cy, rimR - 6, 0, Math.PI * 2); ctx.stroke();
-  mctx.strokeStyle = '#e8e8e8';
-  mctx.lineWidth = 16;
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx, cy, rimR - 14, 0, Math.PI * 2); ctx.stroke();
+  mctx.strokeStyle = '#f2f2f2';
+  mctx.lineWidth = 18;
   mctx.beginPath(); mctx.arc(cx, cy, rimR - 6, 0, Math.PI * 2); mctx.stroke();
-  rctx.strokeStyle = '#383838';
-  rctx.lineWidth = 16;
+  rctx.strokeStyle = '#242424';
+  rctx.lineWidth = 18;
   rctx.beginPath(); rctx.arc(cx, cy, rimR - 6, 0, Math.PI * 2); rctx.stroke();
 
-  // 5-Spoke racing alloy rim
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const drawSpoke = (c2d, col, w) => {
+  // 6-Spoke Split-Y Street-Tuner Alloy Rim (gunmetal base + chrome highlight edge)
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const drawYSpoke = (c2d, col, w) => {
       c2d.save();
       c2d.translate(cx, cy);
       c2d.rotate(a);
       c2d.fillStyle = col;
       c2d.beginPath();
-      c2d.moveTo(-w * 0.55, 16);
-      c2d.lineTo(w * 0.55, 16);
-      c2d.lineTo(w * 0.35, rimR - 8);
-      c2d.lineTo(-w * 0.35, rimR - 8);
+      c2d.moveTo(-w * 0.45, 16);
+      c2d.lineTo(w * 0.45, 16);
+      c2d.lineTo(w * 0.95, rimR - 10);
+      c2d.lineTo(w * 0.32, rimR - 10);
+      c2d.lineTo(0, rimR * 0.56);
+      c2d.lineTo(-w * 0.32, rimR - 10);
+      c2d.lineTo(-w * 0.95, rimR - 10);
       c2d.closePath();
       c2d.fill();
       c2d.restore();
     };
-    drawSpoke(ctx, '#94a3b8', 28);
-    drawSpoke(ctx, '#e2e8f0', 14);
-    drawSpoke(mctx, '#e5e5e5', 28);
-    drawSpoke(rctx, '#404040', 28);
+    drawYSpoke(ctx, '#475569', 26);
+    drawYSpoke(ctx, '#cbd5e1', 12);
+    drawYSpoke(mctx, '#ececec', 26);
+    drawYSpoke(rctx, '#323232', 26);
   }
 
   // Center hub & 5 gold racing lug nuts
@@ -890,37 +908,63 @@ function createLiveryTexture({ color, accent, number, sponsor }) {
   // UV v in [0.25, 0.5] (Left Side) corresponds to Canvas y in [512, 768].
   // UV v in [0.0, 0.25] (Right Side) corresponds to Canvas y in [768, 1024].
 
-  // --- 1. TOP REGION: Hood + Roof + Trunk (x: 0..512, y: 0..512; y=0 is FRONT nose, y=512 is REAR) ---
+  // --- 1. TOP REGION: Street-Tuner Carbon Hood + Dual Stripes + Roof Number ---
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, 512, 512);
   ctx.clip();
 
-  // Racing center twin accent stripes running nose to tail
-  ctx.fillStyle = accCol;
-  ctx.fillRect(256 - 78, 0, 26, 512);
-  ctx.fillRect(256 + 52, 0, 26, 512);
-
-  // Bold tapered hood graphics chevron
-  ctx.fillStyle = accCol;
+  // Aggressive tapered carbon-fiber street-tuner hood insert
+  ctx.fillStyle = '#111620';
   ctx.beginPath();
-  ctx.moveTo(40, 20);
-  ctx.lineTo(472, 20);
-  ctx.lineTo(420, 175);
-  ctx.lineTo(92, 175);
+  ctx.moveTo(78, 0);
+  ctx.lineTo(434, 0);
+  ctx.lineTo(396, 178);
+  ctx.lineTo(116, 178);
   ctx.closePath();
-  ctx.globalAlpha = 0.22;
   ctx.fill();
-  ctx.globalAlpha = 1.0;
+  // Diagonal carbon twill weave stripes across hood
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 4;
+  for (let cx = 40; cx < 480; cx += 12) {
+    ctx.beginPath();
+    ctx.moveTo(cx, 0);
+    ctx.lineTo(cx - 50, 180);
+    ctx.stroke();
+  }
+  // Glowing accent border outlining the carbon hood
+  ctx.strokeStyle = accCol;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(78, 0);
+  ctx.lineTo(116, 178);
+  ctx.lineTo(396, 178);
+  ctx.lineTo(434, 0);
+  ctx.stroke();
 
-  // Hood dark louver vents (realistic modern stock-car hood extractors)
-  ctx.fillStyle = '#111827';
-  ctx.fillRect(150, 72, 74, 30);
-  ctx.fillRect(288, 72, 74, 30);
+  // Twin street-racer stripes sweeping from roof over rear decklid
+  ctx.fillStyle = accCol;
+  ctx.fillRect(256 - 78, 178, 28, 334);
+  ctx.fillRect(256 + 50, 178, 28, 334);
+  ctx.fillStyle = '#0b1120';
+  ctx.fillRect(256 - 46, 178, 92, 334);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(256 - 84, 178, 4, 334);
+  ctx.fillRect(256 + 80, 178, 4, 334);
+
+  // Sculpted street-tuner hood heat extractors with bright inner trim
+  ctx.fillStyle = '#05070c';
+  ctx.fillRect(142, 46, 82, 38);
+  ctx.fillRect(288, 46, 82, 38);
   ctx.strokeStyle = accCol;
   ctx.lineWidth = 3;
-  ctx.strokeRect(150, 72, 74, 30);
-  ctx.strokeRect(288, 72, 74, 30);
+  ctx.strokeRect(142, 46, 82, 38);
+  ctx.strokeRect(288, 46, 82, 38);
+  for (let ly = 54; ly < 82; ly += 8) {
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(148, ly, 70, 3);
+    ctx.fillRect(294, ly, 70, 3);
+  }
 
   // Hood Sponsor Banner (y around 118..162 = middle of hood)
   ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
@@ -1049,50 +1093,76 @@ function createLiveryTexture({ color, accent, number, sponsor }) {
     ctx.rect(0, 0, 1024, 256);
     ctx.clip();
 
-    // Dynamic diagonal racing swoosh stripes sweeping from nose to rear quarter
+    // Mid-2000s Street-Tuner Jagged Tribal/Lightning Side Vinyl!
+    const mapX = (px) => (isLeft ? px : 1024 - px);
+
+    // Lower carbon rocker panel skirt band
+    ctx.fillStyle = '#090e18';
+    ctx.beginPath();
+    ctx.moveTo(mapX(0), 205);
+    ctx.lineTo(mapX(1024), 178);
+    ctx.lineTo(mapX(1024), 256);
+    ctx.lineTo(mapX(0), 256);
+    ctx.closePath();
+    ctx.fill();
+
+    // Primary jagged street-racer lightning bolt vinyl sweeping nose-to-tail
+    ctx.fillStyle = '#0b1220';
+    ctx.beginPath();
+    ctx.moveTo(mapX(0), 192);
+    ctx.lineTo(mapX(320), 124);
+    ctx.lineTo(mapX(285), 160);
+    ctx.lineTo(mapX(610), 82);
+    ctx.lineTo(mapX(565), 132);
+    ctx.lineTo(mapX(1024), 46);
+    ctx.lineTo(mapX(1024), 148);
+    ctx.lineTo(mapX(610), 188);
+    ctx.lineTo(mapX(640), 152);
+    ctx.lineTo(mapX(310), 216);
+    ctx.lineTo(mapX(345), 186);
+    ctx.lineTo(mapX(0), 232);
+    ctx.closePath();
+    ctx.fill();
+
+    // Vivid accent lightning core layered inside dark shadow
     ctx.fillStyle = accCol;
     ctx.beginPath();
-    if (isLeft) {
-      ctx.moveTo(0, 185);
-      ctx.lineTo(1024, 92);
-      ctx.lineTo(1024, 148);
-      ctx.lineTo(0, 232);
-    } else {
-      ctx.moveTo(0, 92);
-      ctx.lineTo(1024, 185);
-      ctx.lineTo(1024, 232);
-      ctx.lineTo(0, 148);
-    }
+    ctx.moveTo(mapX(0), 198);
+    ctx.lineTo(mapX(305), 136);
+    ctx.lineTo(mapX(274), 168);
+    ctx.lineTo(mapX(592), 96);
+    ctx.lineTo(mapX(552), 142);
+    ctx.lineTo(mapX(1024), 60);
+    ctx.lineTo(mapX(1024), 122);
+    ctx.lineTo(mapX(616), 172);
+    ctx.lineTo(mapX(645), 140);
+    ctx.lineTo(mapX(322), 202);
+    ctx.lineTo(mapX(352), 175);
+    ctx.lineTo(mapX(0), 220);
     ctx.closePath();
     ctx.fill();
 
-    // Secondary dark speed stripe for crisp separation
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    if (isLeft) {
-      ctx.moveTo(0, 232);
-      ctx.lineTo(1024, 148);
-      ctx.lineTo(1024, 256);
-      ctx.lineTo(0, 256);
-    } else {
-      ctx.moveTo(0, 148);
-      ctx.lineTo(1024, 232);
-      ctx.lineTo(1024, 256);
-      ctx.lineTo(0, 256);
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    // Crisp pinstripe above main swoosh
+    // Razor-sharp white metallic pinstripe along the upper vinyl edge
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    if (isLeft) {
-      ctx.moveTo(0, 175); ctx.lineTo(1024, 82);
-    } else {
-      ctx.moveTo(0, 82); ctx.lineTo(1024, 175);
-    }
+    ctx.moveTo(mapX(0), 186);
+    ctx.lineTo(mapX(322), 118);
+    ctx.lineTo(mapX(292), 150);
+    ctx.lineTo(mapX(612), 75);
+    ctx.lineTo(mapX(574), 120);
+    ctx.lineTo(mapX(1024), 38);
     ctx.stroke();
+
+    // Vertical tuner aftermarket parts stack behind front wheel arch
+    const stackX = mapX(278);
+    const partCols = ['#ffffff', accCol, '#38bdf8', '#facc15'];
+    for (let pi = 0; pi < 4; pi++) {
+      ctx.fillStyle = 'rgba(9,13,22,0.82)';
+      ctx.fillRect(stackX - 38, 128 + pi * 20, 76, 15);
+      ctx.fillStyle = partCols[pi];
+      ctx.fillRect(stackX - 32, 132 + pi * 20, 64, 7);
+    }
 
     // Huge bold slanted Door Number (centered around doors x=512, readable left-to-right!)
     ctx.save();
@@ -1449,11 +1519,12 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
   const drlMesh = new THREE.Mesh(shared.drlGeo, shared.drlMat);
   group.add(drlMesh);
 
-  // Subtle futuristic accent underglow strip (looks incredible in Sunset 2027 & Neon Night!)
+  // Street-tuner underbody neon glow (pulses bright electric cyan during Nitro Boost!)
+  const underglowBaseColor = new THREE.Color(accent || color || '#00e5ff');
   const underglowMat = new THREE.MeshBasicMaterial({
-    color: accent || color || '#00e5ff',
+    color: underglowBaseColor.clone(),
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.34,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -1542,6 +1613,8 @@ export function createCarMesh({ color, accent, number, sponsor, driverName } = {
     _flameL: flameL,
     _flameR: flameR,
     _flameMat: flameMat,
+    _underglowMat: underglowMat,
+    _underglowBaseColor: underglowBaseColor,
     _flameTimer: 0,
     _prevThrottle: 0,
     _splitterMesh: splitterMesh,
@@ -1587,6 +1660,17 @@ export function updateCarMesh(group, visual, dt) {
     const heatAdd = brake * Math.min(1, speedAbs / 45) * stepDt * 2.8;
     ud._rotorHeat = Math.max(0, Math.min(1, ud._rotorHeat + heatAdd - stepDt * 0.65));
     ud._rotorMat.emissiveIntensity = ud._rotorHeat * ud._rotorHeat * 3.8;
+  }
+
+  // Pulse street-tuner underbody neon electric-cyan during Nitro Boost!
+  if (ud._underglowMat) {
+    if (v.nitroActive) {
+      ud._underglowMat.color.setHex(0x00f0ff);
+      ud._underglowMat.opacity = 0.72;
+    } else {
+      ud._underglowMat.color.copy(ud._underglowBaseColor);
+      ud._underglowMat.opacity = v.drifting ? 0.50 : 0.32;
+    }
   }
 
   // Pop blue/amber exhaust flames on throttle lift, or blazing electric-cyan twin jets during Nitro!
