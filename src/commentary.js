@@ -36,85 +36,85 @@ function fmt(tpl, vars) {
 
 const LINES = {
   greenFlag: [
-    'GREEN FLAG AT OVAL THUNDER! {leader} leads the charge—let us see who actually remembers where the brake pedal is!',
-    'BOOGITY BOOGITY, WE ARE RACING! {local} rolls off P{pos} in the number {num}—try not to sign the outside wall on Lap 1!',
-    'PEDAL TO THE FLOOR! {players} are unleashed onto the high banks—hold onto your helmets, folks!',
-    'AND WE ARE GREEN! {leader} gets the jump while {local} looks hungry in the number {num}!',
+    'Lights out at Oval Thunder. {leader} gets away first, while {local} starts P{pos} in the number {num}—frankly, mate, try not to bin it before Turn 1.',
+    'And we are off. {players} are loose on the banking—I have already got the tow trucks on standby.',
+    'Green flag. {local} rolls off P{pos} looking painfully optimistic. Let us see how long that front bumper survives.',
+    'Off they go. {leader} leads the pack, and the rest of you lot look like you are trying to merge onto the M25 in the rain.',
   ],
   leadChange: [
-    'NEW LEADER! {winner} snatches P1 from {loser}! Somebody check {loser} mirrors, they might just be decorative!',
-    'OH WHAT A MOVE! {winner} rockets past {loser} for the lead like they left the stove on at home!',
-    '{winner} TAKES THE POINT! {loser} just got demoted to sightseeing in {winner} rearview mirror!',
-    'LEAD CHANGE! {winner} in the number {num} muscles past {loser}—this crowd is losing its mind!',
+    '{winner} just mugged {loser} for P1. Embarrassing, {loser}—were you having a little nap at the wheel?',
+    'New leader! {winner} drives straight past {loser} like {loser} is stuck in a Tesco car park.',
+    '{winner} snatches the lead from {loser}. Absolute violation, mate—{loser} did not even put up a fight.',
+    '{winner} takes P1 in the number {num}. {loser}, hand your racing licence in at reception on your way out.',
   ],
   overtake: [
-    'Smooth as butter! {passer} dives underneath {passed} to steal P{pos}!',
-    '{passer} just mugged {passed} in broad daylight for P{pos}—{passed} is gonna need more right foot than that!',
-    'Blink and you missed it! {passer} blows past {passed} into P{pos}!',
-    'Textbook slingshot! {passer} leaves {passed} wondering if they accidentally shifted into reverse!',
+    '{passer} breezes past {passed} for P{pos}. Honestly, {passed}, my nan drives quicker to bingo.',
+    'Brutal from {passer}, walking past {passed} into P{pos}. {passed} looks like they forgot where the throttle is.',
+    '{passer} leaves {passed} for dead to take P{pos}. Bit tragic from {passed}, that.',
+    'Clean mugging by {passer} on {passed} for P{pos}. {passed} is basically a mobile chicane out there.',
   ],
   wallHit: [
-    'WHOA! {driver} just introduced the number {num} to the SAFER barrier! That is going straight on the sponsor invoice!',
-    'CRUNCH! {driver} is stress-testing the concrete wall—spoiler alert, folks, the wall is still undefeated!',
-    '{driver} kisses the outside wall! Remember {driver}, the yellow line is on the LEFT!',
-    'SPARKS FLYING! {driver} tried to park the number {num} on the wall at {mph} miles an hour!',
-    'OOF! {driver} just donated half their right-side fenders to the track cleanup crew!',
+    'Oh dear. {driver} has absolutely stacked the number {num} into the concrete. Proper bin job, mate.',
+    'Brilliant driving from {driver}, trying to drive straight through a solid steel wall at {mph} miles an hour. What a muppet.',
+    '{driver} slams the barrier again. Somebody tell {driver} the track actually turns left.',
+    'Absolute shocker from {driver}. That number {num} is heading straight for the scrapyard.',
+    'Oh, what a disaster. {driver} just parked the car in the SAFER wall like a runaway shopping trolley.',
   ],
   carHit: [
-    'PAINT IS FLYING! {a} and {b} are trading doors at {mph} miles an hour—rubbing is racing, folks!',
-    'OH! {a} just gave {b} the old chrome horn! Pretty sure {a} just got uninvited from dinner!',
-    'BUMP AND RUN! {a} and {b} are trying to occupy the exact same square inch of asphalt!',
-    'WHOA, DOOR TO DOOR! {a} leans right into {b}—somebody call their insurance agents!',
+    'Oi! {a} just clattered straight into {b} at {mph} miles an hour. Driving standards are in the absolute gutter today.',
+    'Shocking stuff—{a} uses {b} as a brake pedal. Someone revoke {a} superlicence immediately.',
+    '{a} and {b} banging doors like bumper cars at a seaside fairground. Grow up, lads.',
+    'Heavy contact between {a} and {b}. Absolute carnage—zero talent, maximum ego.',
   ],
   heavyDamage: [
-    'Smoke pouring out of {driver} hood! That car is held together by duct tape and pure optimism right now!',
-    '{driver} crew chief is crying in the pit box—the number {num} looks like a crumpled soda can!',
-    'Look at {driver} car—zero aerodynamics left, one hundred percent determination!',
+    'Look at the state of {driver} car. Pouring smoke, half the bonnet missing—put the poor thing out of its misery.',
+    '{driver} is dragging a literal skip around the oval in the number {num}. Pit crew has already gone to the pub.',
+    'Thick smoke from {driver}. Honestly, mate, that car has the aerodynamics of a garden shed now.',
   ],
   draft: [
-    '{driver} is tucked right into {ahead} slipstream—practically reading {ahead} bumper stickers at {mph} miles an hour!',
-    'SLINGSHOT ENGAGED! {driver} is sucking all the air off {ahead} spoiler—watch this pass coming up!',
-    '{driver} is glued to {ahead} rear bumper—free horsepower courtesy of physics!',
+    '{driver} is sitting right up {ahead} exhaust pipe at {mph} miles an hour—cheeky bit of tow, that.',
+    '{driver} is leeching off {ahead} slipstream because they clearly have not got the pace on their own.',
+    '{driver} tucked right behind {ahead}. Go on then, mate, actually do something with it.',
   ],
   closeBattle: [
-    'NOSE TO TAIL! {behind} and {ahead} are separated by less than half a second—you could throw a blanket over these two!',
-    'HOLD YOUR BREATH! {behind} is all over {ahead} bumper battling for P{pos}!',
-    'Side by side, wheel to wheel! {ahead} and {behind} are putting on an absolute clinic out there!',
+    '{behind} is breathing down {ahead} neck for P{pos}. One of these two is definitely bottling it in the next corner.',
+    'Right on the gearbox—{behind} versus {ahead} for P{pos}. Try not to take each other out like amateurs.',
+    'Side by side between {ahead} and {behind}. Finally some proper racing instead of a Sunday parade.',
   ],
   lastPlaceRoast: [
-    'Meanwhile back in P{pos}, {driver} is enjoying a lovely Sunday scenic drive—somebody tell {driver} the green flag already dropped!',
-    'Checking in on P{pos}: {driver} is thoughtfully letting everyone else go first. Very polite racing!',
-    'Reports from P{pos}: {driver} has plenty of clean air back there—mostly because nobody else is in the same zip code!',
+    'Checking down in P{pos}, where {driver} is having an absolute mare. Are you even pressing the right pedal, mate?',
+    'Meanwhile in P{pos}, {driver} is so far behind they are practically in a different postcode. Dreadful pace.',
+    'Update from P{pos}: {driver} is putting on a masterclass in how to finish dead last. Painful to watch.',
   ],
   dominantLeader: [
-    '{leader} is in a completely different zip code right now—leading by {gap} seconds!',
-    'Somebody send a search party—{leader} has checked out by {gap} seconds at the front!',
-    '{leader} is cruising out front like they own the speedway, {gap} seconds clear of {second}!',
+    '{leader} is {gap} seconds clear out front. The rest of this grid should genuinely be ashamed of themselves.',
+    '{leader} has completely humiliated the field—{gap} seconds ahead of {second}. Utterly one-sided.',
+    'You could boil a kettle and make a cup of tea before {second} catches {leader}. {gap} seconds clear.',
   ],
   highSpeed: [
-    '{driver} is screaming down the straight at {mph} miles an hour! That is faster than a Friday afternoon commute home!',
-    'LOOK AT THAT SPEED! {driver} hits {mph} miles an hour in the number {num}—pure superspeedway thunder!',
+    '{driver} hits {mph} miles an hour in the number {num}. Fair play, mate, driving it like you nicked it.',
+    '{mph} miles an hour from {driver} down the straight—actually looks awake for once.',
   ],
   whiteFlag: [
-    'WHITE FLAG IN THE AIR! ONE LAP TO GO! {leader} leads {second}—time to hold your breath and floor it!',
-    'FINAL LAP AT OVAL THUNDER! {leader} sees the white flag with {second} hunting them down—anything can happen now!',
+    'White flag, final lap. {leader} leads {second}. Do not bottle it on the last lap now.',
+    'One lap left. {leader} out front with {second} chasing—let us see who chokes under pressure.',
   ],
   finishWin: [
-    'CHECKERED FLAG! {winner} WINS AT OVAL THUNDER!! What a legendary drive—pop the confetti and wake the neighbors!',
-    'VICTORY LANE BELONGS TO {winner} IN THE NUMBER {num}!! Absolute masterclass on the high banks!',
+    'Chequered flag! {winner} wins at Oval Thunder in the number {num}. Fair play, mate—absolutely schooled the lot of them.',
+    'Job done! {winner} takes the win. Clinical drive while everyone else made a proper mess of it.',
   ],
   finishOther: [
-    'CHECKERED FLAG! {winner} takes the win! {local} brings it home in P{pos}—hey, at least the car still has most of its wheels!',
-    'AND {winner} TAKES THE CHECKERED FLAG! {local} finishes P{pos}—time to blame the tires and demand a rematch!',
+    'Chequered flag. {winner} takes the win, and {local} limps home in P{pos}. Bit embarrassing, that—maybe stick to Mario Kart.',
+    '{winner} wins it! {local} finishes P{pos}. Tragic effort, mate—blame the tyres and try again.',
   ],
   rocketHit: [
-    'KABOOM! {shooter} just launched a homing rocket straight into {victim} rear bumper! {victim} is limping down the track!',
-    'OH NO! {shooter} blasts {victim} with a rocket! Somebody call the pit crew—{victim} is losing speed fast!',
-    'DIRECT HIT! {shooter} sends a special delivery to {victim}—that definitely was NOT in the rulebook!',
+    'Direct hit! {shooter} just obliterated {victim} with a homing rocket. Absolutely filthy move, love to see it.',
+    'Oh, brutal! {shooter} blows {victim} to bits on the straight. {victim} is having a right stinker now.',
+    'Cheeky little rocket from {shooter} straight up {victim} rear bumper. Zero sportsmanship, ten out of ten entertainment.',
   ],
   repair: [
-    '{driver} scoops up a repair kit—good as brand new! Fresh paint, zero dents!',
-    'PIT CREW MAGIC ON THE FLY! {driver} hits the repair pad and the number {num} is 100 percent fresh again!',
+    '{driver} grabs a repair pad—miraculously unfrizzling that wreck of a car. Try not to bin it again in five seconds.',
+    'Fresh bodywork for {driver} in the number {num}. Let us see how quickly they ruin it this time.',
   ],
 };
 
@@ -157,24 +157,34 @@ export class RaceCommentary {
     const pickVoice = () => {
       const voices = window.speechSynthesis.getVoices() || [];
       if (!voices.length) return;
-      // Prefer crisp energetic English announcer-style voices
-      const preferred = [
-        /google us english/i,
-        /microsoft guy/i,
-        /microsoft mark/i,
-        /microsoft david/i,
+      const isFemale = /female|sonia|libby|hazel|susan|serena|kate|martha|stephanie|zira|samantha|victoria|karen|moira/i;
+      // Strictly prioritize British Male voices (Chrome/Edge/Windows/macOS en-GB male)
+      const britishMalePreferred = [
+        /google uk english male/i,
+        /microsoft ryan/i,
+        /microsoft george/i,
+        /microsoft thomas/i,
         /daniel/i,
-        /alex/i,
-        /english.*united states/i,
+        /arthur/i,
+        /oliver/i,
+        /alfie/i,
       ];
-      for (const rx of preferred) {
-        const found = voices.find((v) => rx.test(v.name) && /^en/i.test(v.lang));
+      for (const rx of britishMalePreferred) {
+        const found = voices.find((v) => rx.test(v.name) && /en[-_]GB/i.test(v.lang) && !isFemale.test(v.name));
         if (found) {
           this._voice = found;
           return;
         }
       }
-      this._voice = voices.find((v) => /^en-US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang)) || null;
+      // Fallback 1: any non-female en-GB voice
+      const anyUkMale = voices.find((v) => /en[-_]GB/i.test(v.lang) && !isFemale.test(v.name));
+      if (anyUkMale) {
+        this._voice = anyUkMale;
+        return;
+      }
+      // Fallback 2: any male English voice pitched down slightly (never pick a female voice!)
+      const maleFallback = voices.find((v) => /(george|ryan|daniel|arthur|oliver|david|mark|guy|james|male)/i.test(v.name) && /^en/i.test(v.lang) && !isFemale.test(v.name));
+      this._voice = maleFallback || voices.find((v) => /en[-_]GB/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang)) || null;
     };
     pickVoice();
     window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
@@ -258,10 +268,11 @@ export class RaceCommentary {
         window.speechSynthesis.cancel();
         clearTimeout(this._unduckTimer);
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'en-US';
+        u.lang = 'en-GB';
         if (this._voice) u.voice = this._voice;
-        u.rate = priority >= 3 ? 1.15 : 1.10;
-        u.pitch = priority >= 3 ? 1.08 : 1.04;
+        // Dry, deep British male paddock broadcaster cadence
+        u.rate = priority >= 3 ? 1.07 : 1.03;
+        u.pitch = priority >= 3 ? 0.88 : 0.84;
         u.volume = 1.0;
         const releaseDuck = () => {
           clearTimeout(this._unduckTimer);
