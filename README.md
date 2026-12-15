@@ -2,6 +2,12 @@
 
 **Oval Thunder** is a browser-based 3D stock-car oval racing game set on a high-banked 2-mile stadium superspeedway. Race solo against a full AI pack or create a private multiplayer room for up to 5 human drivers (filled out with AI to a 12-car field), with third-person chase, cockpit, hood, and broadcast TV cameras, drafting physics, packed cheering grandstands, and procedural audio — all running directly in the browser with zero build step.
 
+## ▶ Play now
+
+**[https://oval-thunder.onrender.com](https://oval-thunder.onrender.com)**
+
+> Hosted on Render's free plan: if nobody has played for a while, the first load can take up to a minute while the server wakes up.
+
 ## Features
 
 - **High-Banked Stadium Oval**: Analytic 2-mile superspeedway with 24° banked turns, 5° straights, SAFER-style outer barriers, catch fence, scoring pylon, infield, and animated grandstands.
